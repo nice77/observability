@@ -26,6 +26,22 @@
 - `server-a/grafana/dashboards/` — экспортированный JSON дашборда
 - `server-a/grafana/provisioning/datasources/` — автоподключение Prometheus в Grafana
 
+## Запуск server-A (Prometheus + Grafana)
+
+На ВМ `server-A` с установленным Docker и Docker Compose:
+
+```bash
+cd server-a
+cp .env.example .env
+docker compose up -d
+```
+
+Если у `client-B` отличается IP от `10.0.0.6`, укажи его в `server-a/.env` в переменной `CLIENT_B_IP` и перезапусти `docker compose up -d`.
+
+После запуска доступны:
+- Prometheus: `http://<IP_server-A>:9090` (таргеты — `/targets`)
+- Grafana: `http://<IP_server-A>:3000` (логин/пароль из `.env`, по умолчанию `admin`/`admin`)
+
 ## Как работать с репо
 
 Все задачи лежат на Kanban-доске во вкладке **Projects** и помечены спринтами (`sprint-1`, `sprint-2`, `sprint-3`).
