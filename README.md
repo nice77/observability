@@ -1,1 +1,42 @@
 # observability
+
+Общий репозиторий группы для 5-й лабораторной по ОСА: сбор логов через Vector `0.57.0` на `client-B` и мониторинг метрик в Prometheus + Grafana на `server-A`.
+
+## Как устроен стенд
+
+- `client-B` (`10.0.0.6`): Python-скрипт пишет JSON-логи в `/var/log/app/`, Vector `0.57.0` читает их с настроенными правами и ACL, сбрасывает в `blackhole` и отдаёт свои внутренние метрики на `:9598/metrics`.
+- `server-A` (`10.0.0.5`): Docker Compose с Prometheus (`:9090`), который забирает метрики с `client-B:9598`, и Grafana (`:3000`) с подключённым Prometheus и общим дашбордом.
+
+## Договорённости
+
+Чтобы конфиги из репозитория одинаково работали у всех:
+
+- ОС на обеих ВМ: Ubuntu Server 24.04 LTS (`x86_64` для VirtualBox, `arm64` для UTM)
+- IP по умолчанию: `server-A` — `10.0.0.5`, `client-B` — `10.0.0.6`
+- Версия Vector: строго `0.57.0`
+- Каталог логов на `client-B`: `/var/log/app/`
+  - `/var/log/app/python.log` — JSON-логи первого сервиса
+  - `/var/log/app/generator.log` — лог действий самого скрипта
+
+## Структура
+
+- `client-b/generator/` — Python-скрипт генератора логов и режимов работы
+- `client-b/vector/` — конфиги Vector `0.57.0` и настройка прав/ACL
+- `server-a/prometheus/` — конфиг `prometheus.yml`
+- `server-a/grafana/dashboards/` — экспортированный JSON дашборда
+- `server-a/grafana/provisioning/datasources/` — автоподключение Prometheus в Grafana
+
+## Как работать с репо
+
+Все задачи лежат на Kanban-доске во вкладке **Projects** и помечены спринтами (`sprint-1`, `sprint-2`, `sprint-3`).
+
+1. Бери свободную задачу в Issues/Projects, ставь себя в `Assignees` и переводи карточку в `In Progress`.
+2. Создавай отдельную ветку от свежего `main` (либо прямо в Issue справа в блоке `Development` → `Create a branch` — тогда ветка привяжется к задаче автоматически, либо вручную):
+   ```bash
+   git checkout main
+   git pull origin main
+   git checkout -b feature/002-vector-install
+   ```
+3. Делай коммит, пуш и открывай Pull Request в `main` с `Closes #N` в описании — после мержа карточка закроется сама.
+
+Напрямую в `main` не пушим, чтобы не ловить конфликты.
