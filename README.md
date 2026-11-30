@@ -41,6 +41,7 @@ docker compose up -d
 После запуска доступны:
 - Prometheus: `http://<IP_server-A>:9090` (таргеты — `/targets`)
 - Grafana: `http://<IP_server-A>:3000` (логин/пароль из `.env`, по умолчанию `admin`/`admin`)
+- Источник данных Prometheus подключается в Grafana автоматически (`server-a/grafana/provisioning/datasources/prometheus.yml`), вручную добавлять его не нужно — можно сразу открывать `Explore`.
 
 ## Как работать с репо
 
