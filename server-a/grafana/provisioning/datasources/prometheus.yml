@@ -1,0 +1,13 @@
+apiVersion: 1
+
+# Автоподключение Prometheus в Grafana при запуске контейнера.
+# Grafana и Prometheus в одной Docker-сети monitoring,
+# поэтому Prometheus доступен по имени контейнера.
+datasources:
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
