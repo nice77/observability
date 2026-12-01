@@ -1,0 +1,31 @@
+# Минимальный конфиг Vector 0.57.0 для client-B.
+# Копируется в /etc/vector/vector.yaml скриптом install.sh.
+
+data_dir: /var/lib/vector
+
+sources:
+  # JSON-логи сервиса и лог генератора
+  app_logs:
+    type: file
+    include:
+      - /var/log/app/*.log
+    read_from: beginning
+
+  # Внутренние метрики самого Vector
+  vector_metrics:
+    type: internal_metrics
+
+sinks:
+  # Логи никуда не отправляем, просто считаем и сбрасываем
+  drop_logs:
+    type: blackhole
+    inputs:
+      - app_logs
+    print_interval_secs: 30
+
+  # Метрики для Prometheus на server-A
+  prometheus:
+    type: prometheus_exporter
+    inputs:
+      - vector_metrics
+    address: 0.0.0.0:9598
