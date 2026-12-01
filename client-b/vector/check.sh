@@ -49,8 +49,9 @@ METRICS_OUT="$(curl -fs http://localhost:9598/metrics)"
 if grep -q '^vector_' <<<"$METRICS_OUT"; then
     ok "метрики отдаются на :9598/metrics"
     RECEIVED="$(grep '^vector_component_received_events_total' <<<"$METRICS_OUT" \
-        | grep 'component_id="app_logs"' | awk -F'} ' '{split($2, v, " "); s+=v[1]} END {print s+0}')"
-    echo "       Vector прочитал строк из /var/log/app: $RECEIVED"
+        | grep 'component_kind="source"' | grep 'component_type="file"' \
+        | awk -F'} ' '{split($2, v, " "); s+=v[1]} END {print s+0}')"
+    echo "       Vector прочитал строк из файлов-источников: $RECEIVED"
 else
     fail "метрики на :9598 недоступны"
 fi
