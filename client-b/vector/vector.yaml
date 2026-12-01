@@ -1,0 +1,25 @@
+
+data_dir: /var/lib/vector
+
+sources:
+  python_logs:
+    type: file
+    include:
+      - /var/log/app/python.log
+    read_from: beginning
+
+  vector_metrics:
+    type: internal_metrics
+    scrape_interval_secs: 1
+
+sinks:
+  discard_logs:
+    type: blackhole
+    inputs:
+      - python_logs
+
+  prometheus_metrics:
+    type: prometheus_exporter
+    inputs:
+      - vector_metrics
+    address: "0.0.0.0:9598"
