@@ -16,9 +16,10 @@ echo "$VERSION_LINE"
 [[ "$VERSION_LINE" == "vector 0.57.0 "* ]] && ok "версия 0.57.0" || fail "версия не 0.57.0"
 
 echo "--- getfacl $LOG_DIR"
-getfacl -p "$LOG_DIR"
-getfacl -p "$LOG_DIR" | grep -q '^user:vector:r-x' && ok "ACL для vector" || fail "нет ACL user:vector"
-getfacl -p "$LOG_DIR" | grep -q '^default:user:vector:r-x' && ok "default ACL для vector" || fail "нет default ACL"
+ACL_OUT="$(getfacl -p "$LOG_DIR" 2>/dev/null)"
+echo "$ACL_OUT"
+grep -q '^user:vector:r-x' <<<"$ACL_OUT" && ok "ACL для vector" || fail "нет ACL user:vector"
+grep -q '^default:user:vector:r-x' <<<"$ACL_OUT" && ok "default ACL для vector" || fail "нет default ACL"
 
 echo "--- чтение от имени vector"
 for f in "$LOG_DIR"/*.log; do
@@ -34,15 +35,22 @@ systemctl is-active --quiet vector && ok "сервис vector запущен" ||
 USER_OF_SERVICE="$(ps -o user= -C vector | head -n1 | tr -d ' ')"
 [[ "$USER_OF_SERVICE" == "vector" ]] && ok "процесс работает от пользователя vector" || fail "процесс работает от '$USER_OF_SERVICE'"
 
-if journalctl -u vector --since "-10min" --no-pager | grep -qi "permission denied"; then
+# Вывод сначала сохраняем в переменную: grep -q в конвейере закрывает поток
+# раньше времени, и при pipefail проверка давала ложный результат
+JOURNAL_OUT="$(journalctl -u vector --since "-10min" --no-pager 2>/dev/null)"
+if grep -qi "permission denied" <<<"$JOURNAL_OUT"; then
     fail "в журнале есть Permission denied"
 else
     ok "ошибок доступа в журнале нет"
 fi
 
 echo "--- метрики :9598"
-if curl -fs http://localhost:9598/metrics | grep -q '^vector_'; then
+METRICS_OUT="$(curl -fs http://localhost:9598/metrics)"
+if grep -q '^vector_' <<<"$METRICS_OUT"; then
     ok "метрики отдаются на :9598/metrics"
+    RECEIVED="$(grep '^vector_component_received_events_total' <<<"$METRICS_OUT" \
+        | grep 'component_id="app_logs"' | awk -F'} ' '{split($2, v, " "); s+=v[1]} END {print s+0}')"
+    echo "       Vector прочитал строк из /var/log/app: $RECEIVED"
 else
     fail "метрики на :9598 недоступны"
 fi
