@@ -135,6 +135,29 @@ class TestLogGenerator(unittest.TestCase):
                 journal.read_text(encoding="utf-8")
             )
 
+    # ++Васильев #8
+    def test_three_services_and_mode_change(self):
+        with tempfile.TemporaryDirectory() as directory:
+            subprocess.run([sys.executable, str(SCRIPT), "--service", "all",
+                            "--java-mode", "silent", "--nginx-mode", "stress",
+                            "--change", "java:1:standard", "--duration", "3",
+                            "--max-events", "2", "--rate", "10",
+                            "--log-dir", directory], check=True, timeout=8)
+            root = Path(directory)
+            journal = (root / "generator.log").read_text(encoding="utf-8")
+            for name, mode in (("python", "standard"), ("java", "standard"),
+                               ("nginx", "stress")):
+                lines = (root / f"{name}.log").read_text(encoding="utf-8").splitlines()
+                self.assertEqual(len(lines), 2)
+                for line in lines:
+                    event = json.loads(line)
+                    self.assertEqual(event["service"], f"{name}-service")
+                    self.assertEqual(event["mode"], mode)
+                self.assertIn(f"Запуск {name}-service", journal)
+                self.assertIn(f"Остановка {name}-service", journal)
+            self.assertIn("Смена режима java-service: silent -> standard", journal)
+    # --Васильев #8
+
     # Проверка неправильных параметров
     def test_invalid_arguments(self):
         arguments = [
