@@ -6,7 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from log_generator import build_log_record
+from log_generator import build_log_line, build_log_record
 
 
 SCRIPT = Path(__file__).with_name("log_generator.py")
@@ -47,6 +47,22 @@ class TestLogGenerator(unittest.TestCase):
                 self.assertEqual(record["level"], "WARNING")
             else:
                 self.assertEqual(record["level"], "INFO")
+
+    # В errors создаются ошибки высокого уровня и несколько форматов строк
+    def test_error_records_and_formats(self):
+        valid_line = build_log_line("errors", 0)
+        malformed_line = build_log_line("errors", 1)
+        text_line = build_log_line("errors", 2)
+
+        record = json.loads(valid_line)
+
+        self.assertIn(record["level"], ["ERROR", "CRITICAL"])
+        self.assertGreaterEqual(record["status_code"], 500)
+
+        with self.assertRaises(json.JSONDecodeError):
+            json.loads(malformed_line)
+
+        self.assertTrue(text_line.startswith("UNEXPECTED_FORMAT"))
 
     # Проверка обычного и стрессового режимов
     def test_generation_modes(self):
@@ -105,6 +121,86 @@ class TestLogGenerator(unittest.TestCase):
 
             self.assertEqual(before, app_log.read_bytes())
 
+    # Проверка режима ошибок через интерфейс командной строки
+    def test_errors_mode(self):
+        with tempfile.TemporaryDirectory() as directory:
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--mode", "errors",
+                    "--log-dir", directory,
+                    "--max-events", "6"
+                ],
+                check=True,
+                capture_output=True,
+                timeout=10
+            )
+
+            lines = (Path(directory) / "python.log").read_text(
+                encoding="utf-8"
+            ).splitlines()
+
+            valid_records = []
+            invalid_lines = []
+
+            for line in lines:
+                try:
+                    valid_records.append(json.loads(line))
+                except json.JSONDecodeError:
+                    invalid_lines.append(line)
+
+            self.assertEqual(len(lines), 6)
+            self.assertTrue(valid_records)
+            self.assertTrue(invalid_lines)
+            self.assertTrue(
+                any(line.startswith("UNEXPECTED_FORMAT") for line in lines)
+            )
+            self.assertTrue(
+                all(
+                    record["level"] in ["ERROR", "CRITICAL"]
+                    for record in valid_records
+                )
+            )
+
+    # Текущий demo последовательно прогоняет режимы одного сервиса.
+    # После #8 сценарий будет расширен до трёх параллельных сервисов.
+    def test_demo_scenario(self):
+        with tempfile.TemporaryDirectory() as directory:
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--scenario", "demo",
+                    "--log-dir", directory,
+                    "--duration", "1",
+                    "--max-events", "6"
+                ],
+                check=True,
+                capture_output=True,
+                timeout=10
+            )
+
+            journal = (Path(directory) / "generator.log").read_text(
+                encoding="utf-8"
+            )
+
+            for mode in ["standard", "silent", "stress", "errors"]:
+                self.assertIn(
+                    f"Переключение сценария: python-service -> {mode}",
+                    journal
+                )
+
+            self.assertIn("Demo-сценарий завершён", journal)
+
+            lines = (Path(directory) / "python.log").read_text(
+                encoding="utf-8"
+            ).splitlines()
+
+            self.assertTrue(
+                any(line.startswith("UNEXPECTED_FORMAT") for line in lines)
+            )
+
     # Проверка ограничения размера файла
     def test_file_size_limit(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -140,6 +236,9 @@ class TestLogGenerator(unittest.TestCase):
         arguments = [
             ["--duration", "-5"],
             ["--mode", "test"],
+            ["--scenario", "test"],
+            ["--scenario", "demo", "--rate", "1"],
+            ["--scenario", "demo", "--mode", "standard"],
             ["--rate", "-10"],
             ["--max-events", "0"],
             ["--max-file-mib", "0"]
