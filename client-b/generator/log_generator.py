@@ -6,6 +6,15 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
+# ++Васильев #8
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event, Lock
+
+SERVICES = ("python", "java", "nginx")
+MODES = ("standard", "stress", "silent")
+JOURNAL_LOCK = Lock()
+# --Васильев #8
+
 
 
 # Генерация одного события приложения
@@ -39,10 +48,13 @@ def write_generator_log(log_file, message):
     timestamp = datetime.now(timezone.utc).isoformat()
     line = f"[{timestamp}] {message}"
 
-    with log_file.open("a", encoding="utf-8") as file:
-        file.write(line + "\n")
+    # ++Васильев #8
+    with JOURNAL_LOCK:
+        with log_file.open("a", encoding="utf-8") as file:
+            file.write(line + "\n")
 
-    print(line)
+        print(line)
+    # --Васильев #8
 
 
 def main():
@@ -61,6 +73,13 @@ def main():
     parser.add_argument("--max-events", type=int, default=None)
     parser.add_argument("--max-file-mib", type=int, default=256)
 
+    # ++Васильев #8
+    parser.add_argument("--service", choices=(*SERVICES, "all"), default="python")
+    for service in SERVICES:
+        parser.add_argument(f"--{service}-mode", choices=MODES)
+    parser.add_argument("--change", action="append", default=[], metavar="SERVICE:SECOND:MODE",
+                        help="Сменить режим сервиса через указанное число секунд от запуска")
+    # --Васильев #8
     args = parser.parse_args()
 
     # Проверка параметров запуска
@@ -76,92 +95,101 @@ def main():
     if args.max_file_mib <= 0:
         parser.error("Размер файла должен быть больше нуля")
 
-    if args.mode == "silent":
+    # ++Васильев #8
+    selected = SERVICES if args.service == "all" else (args.service,)
+    modes = {name: getattr(args, f"{name}_mode") or args.mode for name in selected}
+    for name in SERVICES:
+        if name not in selected and getattr(args, f"{name}_mode"):
+            parser.error(f"Сервис {name} не выбран")
+    changes = {name: [] for name in selected}
+    for spec in args.change:
+        try:
+            name, second, mode = spec.split(":")
+            second = int(second)
+        except ValueError:
+            parser.error("--change ожидает SERVICE:SECOND:MODE")
+        if name not in modes or mode not in MODES or not 0 <= second < args.duration:
+            parser.error(f"Недопустимая смена режима: {spec}")
+        changes[name].append((second, mode))
+    if all(mode == "silent" for mode in modes.values()) and not args.change:
         if args.rate is not None or args.max_events is not None:
             parser.error("В режиме silent используется длительность")
 
     log_dir = Path(args.log_dir)
     log_dir.mkdir(parents=True, exist_ok=True)
 
-    app_log = log_dir / "python.log"
-    generator_log = log_dir / "generator.log"
+    stop = Event()
+    with ThreadPoolExecutor(max_workers=len(selected)) as workers:
+        jobs = [workers.submit(run_service, name, modes[name], sorted(changes[name],
+                               key=lambda item: item[0]), log_dir, args, stop)
+                for name in selected]
+        try:
+            for job in jobs:
+                job.result()
+        except KeyboardInterrupt:
+            stop.set()
+        finally:
+            stop.set()
 
-    # Выбор задержки между событиями
-    if args.rate is not None:
-        delay = 1 / args.rate if args.rate > 0 else 0
-    elif args.mode == "standard":
-        delay = 1
-    else:
-        delay = 0
 
-    max_size = args.max_file_mib * 1024 * 1024
-    start_time = time.monotonic()
+def run_service(name, mode, changes, log_dir, args, stop):
+    app_log = log_dir / f"{name}.log"
+    journal = log_dir / "generator.log"
+    started = time.monotonic()
     count = 0
     reason = "время работы истекло"
-
-    write_generator_log(
-        generator_log,
-        f"Запуск python-service. Режим: {args.mode}"
-    )
-
+    write_generator_log(journal, f"Запуск {name}-service. Режим: {mode}")
     try:
-        if args.mode == "silent":
-            write_generator_log(
-                generator_log,
-                "Запись логов приложения приостановлена"
-            )
-            time.sleep(args.duration)
-
-        else:
-            with app_log.open(
-                "a", encoding="utf-8", newline="\n"
-            ) as file:
-                file_size = app_log.stat().st_size
-
-                while time.monotonic() - start_time < args.duration:
-                    record = build_log_record(args.mode)
+        with app_log.open("a", encoding="utf-8", newline="\n") as file:
+            size = app_log.stat().st_size
+            while not stop.is_set():
+                elapsed = time.monotonic() - started
+                if elapsed >= args.duration:
+                    break
+                while changes and changes[0][0] <= elapsed:
+                    _, new_mode = changes.pop(0)
+                    write_generator_log(journal, f"Смена режима {name}-service: {mode} -> {new_mode}")
+                    mode = new_mode
+                deadline = changes[0][0] if changes else args.duration
+                if mode != "silent":
+                    record = build_log_record(mode)
+                    record["service"] = f"{name}-service"
+                    if name == "java":
+                        record["logger"] = "app.RequestHandler"
+                    elif name == "nginx":
+                        record["request_method"] = random.choice(("GET", "POST"))
                     line = json.dumps(record) + "\n"
-                    line_size = len(line.encode("utf-8"))
-
-                    if file_size + line_size > max_size:
+                    size += len(line.encode("utf-8"))
+                    if size > args.max_file_mib * 1024 * 1024:
                         reason = "достигнут максимальный размер файла"
                         break
-
                     file.write(line)
                     file.flush()
-
                     count += 1
-                    file_size += line_size
-
-                    if args.max_events is not None:
-                        if count >= args.max_events:
-                            reason = "достигнуто количество событий"
-                            break
-
-                    remaining = args.duration - (
-                        time.monotonic() - start_time
-                    )
-
-                    if delay > 0 and remaining > 0:
-                        time.sleep(min(delay, remaining))
-
-    except KeyboardInterrupt:
-        reason = "остановлено пользователем"
-
+                    if count == args.max_events:
+                        reason = "достигнуто количество событий"
+                        break
+                    if args.rate is not None:
+                        delay = 1 / args.rate if args.rate else 0
+                    else:
+                        delay = 1 if mode == "standard" else 0
+                    deadline = min(deadline, time.monotonic() - started + delay)
+                wait = started + deadline - time.monotonic()
+                if wait > 0:
+                    stop.wait(wait)
+            if stop.is_set():
+                reason = "работа прервана"
     except OSError:
         reason = "ошибка файловой системы"
+        stop.set()
         raise
-
     finally:
-        elapsed = time.monotonic() - start_time
-        rate = count / elapsed if elapsed > 0 else 0
-
-        write_generator_log(
-            generator_log,
-            f"Остановка python-service. Режим: {args.mode}. "
-            f"Событий: {count}. Время: {elapsed:.2f} с. "
-            f"Скорость: {rate:.2f} событий/с. Причина: {reason}"
-        )
+        elapsed = time.monotonic() - started
+        rate = count / elapsed if elapsed else 0
+        write_generator_log(journal, f"Остановка {name}-service. Режим: {mode}. "
+                            f"Событий: {count}. Время: {elapsed:.2f} с. "
+                            f"Скорость: {rate:.2f} событий/с. Причина: {reason}")
+# --Васильев #8
 
 
 if __name__ == "__main__":
