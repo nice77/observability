@@ -21,6 +21,7 @@ class TestLogGenerator(unittest.TestCase):
         fields = [
             "timestamp",
             "service",
+            "instance",
             "mode",
             "level",
             "message",
@@ -33,6 +34,7 @@ class TestLogGenerator(unittest.TestCase):
             self.assertIn(field, record)
 
         self.assertEqual(record["service"], "python-service")
+        self.assertEqual(record["instance"], "api")
         self.assertEqual(record["mode"], "standard")
 
     # Проверка соответствия уровня HTTP-коду
@@ -66,17 +68,19 @@ class TestLogGenerator(unittest.TestCase):
                         timeout=10
                     )
 
-                    log_file = Path(directory) / "python.log"
+                    for instance in ("api", "gateway"):
+                        log_file = Path(directory) / f"python_{instance}.log"
 
-                    lines = log_file.read_text(
-                        encoding="utf-8"
-                    ).splitlines()
+                        lines = log_file.read_text(
+                            encoding="utf-8"
+                        ).splitlines()
 
-                    self.assertEqual(len(lines), 3)
+                        self.assertEqual(len(lines), 3)
 
-                    for line in lines:
-                        record = json.loads(line)
-                        self.assertEqual(record["mode"], mode)
+                        for line in lines:
+                            record = json.loads(line)
+                            self.assertEqual(record["mode"], mode)
+                            self.assertEqual(record["instance"], instance)
 
                     self.assertTrue(
                         (Path(directory) / "generator.log").exists()
@@ -85,10 +89,12 @@ class TestLogGenerator(unittest.TestCase):
     # Проверка молчаливого режима
     def test_silent_mode(self):
         with tempfile.TemporaryDirectory() as directory:
-            app_log = Path(directory) / "python.log"
-            app_log.write_text("test\n", encoding="utf-8")
+            app_logs = [Path(directory) / f"python_{instance}.log"
+                        for instance in ("api", "gateway")]
+            for app_log in app_logs:
+                app_log.write_text("test\n", encoding="utf-8")
 
-            before = app_log.read_bytes()
+            before = [app_log.read_bytes() for app_log in app_logs]
 
             subprocess.run(
                 [
@@ -103,7 +109,8 @@ class TestLogGenerator(unittest.TestCase):
                 timeout=10
             )
 
-            self.assertEqual(before, app_log.read_bytes())
+            for app_log, content in zip(app_logs, before):
+                self.assertEqual(content, app_log.read_bytes())
 
     # Проверка ограничения размера файла
     def test_file_size_limit(self):
@@ -121,12 +128,13 @@ class TestLogGenerator(unittest.TestCase):
                 timeout=10
             )
 
-            log_file = Path(directory) / "python.log"
+            for instance in ("api", "gateway"):
+                log_file = Path(directory) / f"python_{instance}.log"
 
-            self.assertGreater(log_file.stat().st_size, 0)
-            self.assertLessEqual(
-                log_file.stat().st_size, 1024 * 1024
-            )
+                self.assertGreater(log_file.stat().st_size, 0)
+                self.assertLessEqual(
+                    log_file.stat().st_size, 1024 * 1024
+                )
 
             journal = Path(directory) / "generator.log"
 
@@ -136,7 +144,13 @@ class TestLogGenerator(unittest.TestCase):
             )
 
     # ++Васильев #8
+    # ++Прусаков #26
     def test_three_services_and_mode_change(self):
+        instances = {
+            "python": ("api", "gateway"),
+            "java": ("auth", "billing"),
+            "nginx": ("web", "proxy"),
+        }
         with tempfile.TemporaryDirectory() as directory:
             subprocess.run([sys.executable, str(SCRIPT), "--service", "all",
                             "--java-mode", "silent", "--nginx-mode", "stress",
@@ -145,17 +159,34 @@ class TestLogGenerator(unittest.TestCase):
                             "--log-dir", directory], check=True, timeout=8)
             root = Path(directory)
             journal = (root / "generator.log").read_text(encoding="utf-8")
-            for name, mode in (("python", "standard"), ("java", "standard"),
-                               ("nginx", "stress")):
-                lines = (root / f"{name}.log").read_text(encoding="utf-8").splitlines()
-                self.assertEqual(len(lines), 2)
-                for line in lines:
-                    event = json.loads(line)
-                    self.assertEqual(event["service"], f"{name}-service")
-                    self.assertEqual(event["mode"], mode)
-                self.assertIn(f"Запуск {name}-service", journal)
-                self.assertIn(f"Остановка {name}-service", journal)
-            self.assertIn("Смена режима java-service: silent -> standard", journal)
+            for name, modes in (("python", "standard"), ("java", "standard"),
+                                ("nginx", "stress")):
+                for instance in instances[name]:
+                    label = f"{name}-{instance}"
+                    lines = (root / f"{name}_{instance}.log").read_text(
+                        encoding="utf-8").splitlines()
+                    self.assertEqual(len(lines), 2)
+                    for line in lines:
+                        if name == "nginx":
+                            self.assertFalse(line.startswith("{"))
+                            self.assertIn(f"[{name}-service:{instance}]", line)
+                            self.assertRegex(
+                                line, r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ")
+                        else:
+                            event = json.loads(line)
+                            self.assertEqual(event["service"], f"{name}-service")
+                            self.assertEqual(event["instance"], instance)
+                            self.assertEqual(event["mode"], modes)
+                    self.assertIn(f"Запуск {label}", journal)
+                    self.assertIn(f"Остановка {label}", journal)
+            self.assertIn("Смена режима java-auth: silent -> standard", journal)
+            self.assertIn("Смена режима java-billing: silent -> standard", journal)
+            logs = sorted(path.name for path in root.glob("*.log")
+                          if path.name != "generator.log")
+            self.assertEqual(logs, sorted(f"{name}_{instance}.log"
+                                          for name in instances
+                                          for instance in instances[name]))
+    # --Прусаков #26
     # --Васильев #8
 
     # Проверка неправильных параметров

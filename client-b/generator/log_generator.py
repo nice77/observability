@@ -11,14 +11,22 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Event, Lock
 
 SERVICES = ("python", "java", "nginx")
+# ++Прусаков #26
+INSTANCES = {
+    "python": ("api", "gateway"),
+    "java": ("auth", "billing"),
+    "nginx": ("web", "proxy"),
+}
+# --Прусаков #26
 MODES = ("standard", "stress", "silent")
 JOURNAL_LOCK = Lock()
 # --Васильев #8
 
 
 
+# ++Прусаков #26
 # Генерация одного события приложения
-def build_log_record(mode):
+def build_log_record(mode, service="python", instance="api"):
     status_code = random.choice([200, 200, 200, 201, 400, 404, 500])
 
     if status_code >= 500:
@@ -33,7 +41,8 @@ def build_log_record(mode):
 
     return {
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "service": "python-service",
+        "service": f"{service}-service",
+        "instance": instance,
         "mode": mode,
         "level": level,
         "message": message,
@@ -41,6 +50,24 @@ def build_log_record(mode):
         "latency_ms": round(random.uniform(5, 500), 2),
         "request_id": str(uuid4())
     }
+
+
+# Третий сервис пишет обычный текст вместо JSON
+def build_text_line(record):
+    timestamp = datetime.fromisoformat(record["timestamp"])
+    parts = [
+        timestamp.strftime("%Y-%m-%d %H:%M:%S"),
+        record["level"],
+        f"[{record['service']}:{record['instance']}]",
+        record["message"],
+    ]
+    if "request_method" in record:
+        parts.append(f"method={record['request_method']}")
+    parts.append(f"status={record['status_code']}")
+    parts.append(f"latency={record['latency_ms']}ms")
+    parts.append(f"request_id={record['request_id']}")
+    return " ".join(parts) + "\n"
+# --Прусаков #26
 
 
 # Запись действий самого генератора
@@ -119,10 +146,14 @@ def main():
     log_dir.mkdir(parents=True, exist_ok=True)
 
     stop = Event()
-    with ThreadPoolExecutor(max_workers=len(selected)) as workers:
-        jobs = [workers.submit(run_service, name, modes[name], sorted(changes[name],
-                               key=lambda item: item[0]), log_dir, args, stop)
-                for name in selected]
+    # ++Прусаков #26
+    instances = [(name, instance) for name in selected for instance in INSTANCES[name]]
+    with ThreadPoolExecutor(max_workers=len(instances)) as workers:
+        jobs = [workers.submit(run_instance, name, instance, modes[name],
+                               sorted(changes[name], key=lambda item: item[0]),
+                               log_dir, args, stop)
+                for name, instance in instances]
+    # --Прусаков #26
         try:
             for job in jobs:
                 job.result()
@@ -132,13 +163,15 @@ def main():
             stop.set()
 
 
-def run_service(name, mode, changes, log_dir, args, stop):
-    app_log = log_dir / f"{name}.log"
+# ++Прусаков #26
+def run_instance(service, instance, mode, changes, log_dir, args, stop):
+    label = f"{service}-{instance}"
+    app_log = log_dir / f"{service}_{instance}.log"
     journal = log_dir / "generator.log"
     started = time.monotonic()
     count = 0
     reason = "время работы истекло"
-    write_generator_log(journal, f"Запуск {name}-service. Режим: {mode}")
+    write_generator_log(journal, f"Запуск {label} (файл {app_log.name}). Режим: {mode}")
     try:
         with app_log.open("a", encoding="utf-8", newline="\n") as file:
             size = app_log.stat().st_size
@@ -148,17 +181,18 @@ def run_service(name, mode, changes, log_dir, args, stop):
                     break
                 while changes and changes[0][0] <= elapsed:
                     _, new_mode = changes.pop(0)
-                    write_generator_log(journal, f"Смена режима {name}-service: {mode} -> {new_mode}")
+                    write_generator_log(journal, f"Смена режима {label}: {mode} -> {new_mode}")
                     mode = new_mode
                 deadline = changes[0][0] if changes else args.duration
                 if mode != "silent":
-                    record = build_log_record(mode)
-                    record["service"] = f"{name}-service"
-                    if name == "java":
+                    record = build_log_record(mode, service, instance)
+                    if service == "java":
                         record["logger"] = "app.RequestHandler"
-                    elif name == "nginx":
+                    if service == "nginx":
                         record["request_method"] = random.choice(("GET", "POST"))
-                    line = json.dumps(record) + "\n"
+                        line = build_text_line(record)
+                    else:
+                        line = json.dumps(record) + "\n"
                     size += len(line.encode("utf-8"))
                     if size > args.max_file_mib * 1024 * 1024:
                         reason = "достигнут максимальный размер файла"
@@ -186,9 +220,10 @@ def run_service(name, mode, changes, log_dir, args, stop):
     finally:
         elapsed = time.monotonic() - started
         rate = count / elapsed if elapsed else 0
-        write_generator_log(journal, f"Остановка {name}-service. Режим: {mode}. "
+        write_generator_log(journal, f"Остановка {label}. Режим: {mode}. "
                             f"Событий: {count}. Время: {elapsed:.2f} с. "
                             f"Скорость: {rate:.2f} событий/с. Причина: {reason}")
+# --Прусаков #26
 # --Васильев #8
 
 
