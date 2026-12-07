@@ -163,8 +163,7 @@ class TestLogGenerator(unittest.TestCase):
                 )
             )
 
-    # Текущий demo последовательно прогоняет режимы одного сервиса.
-    # После #8 сценарий будет расширен до трёх параллельных сервисов.
+    # Demo параллельно запускает три сервиса и меняет их поведение по этапам.
     def test_demo_scenario(self):
         with tempfile.TemporaryDirectory() as directory:
             subprocess.run(
@@ -185,20 +184,39 @@ class TestLogGenerator(unittest.TestCase):
                 encoding="utf-8"
             )
 
-            for mode in ["standard", "silent", "stress", "errors"]:
-                self.assertIn(
-                    f"Переключение сценария: python-service -> {mode}",
-                    journal
-                )
+            expected_switches = [
+                "python-service -> standard",
+                "java-service -> silent",
+                "nginx-service -> stress",
+                "python-service -> silent",
+                "java-service -> errors",
+                "nginx-service -> standard",
+                "python-service -> stress",
+                "java-service -> standard",
+                "nginx-service -> errors",
+            ]
+
+            for switch in expected_switches:
+                self.assertIn(f"Переключение сценария: {switch}", journal)
 
             self.assertIn("Demo-сценарий завершён", journal)
 
-            lines = (Path(directory) / "python.log").read_text(
-                encoding="utf-8"
-            ).splitlines()
+            root = Path(directory)
+            for service in ["python", "java", "nginx"]:
+                lines = (root / f"{service}.log").read_text(
+                    encoding="utf-8"
+                ).splitlines()
+                self.assertTrue(lines)
 
+            error_lines = []
+            for service in ["java", "nginx"]:
+                error_lines.extend(
+                    (root / f"{service}.log").read_text(
+                        encoding="utf-8"
+                    ).splitlines()
+                )
             self.assertTrue(
-                any(line.startswith("UNEXPECTED_FORMAT") for line in lines)
+                any(line.startswith("UNEXPECTED_FORMAT") for line in error_lines)
             )
 
     # Проверка ограничения размера файла
@@ -231,6 +249,27 @@ class TestLogGenerator(unittest.TestCase):
                 journal.read_text(encoding="utf-8")
             )
 
+    def test_three_services_and_mode_change(self):
+        with tempfile.TemporaryDirectory() as directory:
+            subprocess.run([sys.executable, str(SCRIPT), "--service", "all",
+                            "--java-mode", "silent", "--nginx-mode", "stress",
+                            "--change", "java:1:standard", "--duration", "3",
+                            "--max-events", "2", "--rate", "10",
+                            "--log-dir", directory], check=True, timeout=8)
+            root = Path(directory)
+            journal = (root / "generator.log").read_text(encoding="utf-8")
+            for name, mode in (("python", "standard"), ("java", "standard"),
+                               ("nginx", "stress")):
+                lines = (root / f"{name}.log").read_text(encoding="utf-8").splitlines()
+                self.assertEqual(len(lines), 2)
+                for line in lines:
+                    event = json.loads(line)
+                    self.assertEqual(event["service"], f"{name}-service")
+                    self.assertEqual(event["mode"], mode)
+                self.assertIn(f"Запуск {name}-service", journal)
+                self.assertIn(f"Остановка {name}-service", journal)
+            self.assertIn("Смена режима java-service: silent -> standard", journal)
+
     # Проверка неправильных параметров
     def test_invalid_arguments(self):
         arguments = [
@@ -239,6 +278,7 @@ class TestLogGenerator(unittest.TestCase):
             ["--scenario", "test"],
             ["--scenario", "demo", "--rate", "1"],
             ["--scenario", "demo", "--mode", "standard"],
+            ["--scenario", "demo", "--service", "all"],
             ["--rate", "-10"],
             ["--max-events", "0"],
             ["--max-file-mib", "0"]
