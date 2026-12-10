@@ -53,8 +53,8 @@ docker compose up -d
 1. Бери свободную задачу в Issues/Projects, ставь себя в `Assignees` и переводи карточку в `In Progress`.
 2. Создавай отдельную ветку от свежего `main` (либо прямо в Issue справа в блоке `Development` → `Create a branch` — тогда ветка привяжется к задаче автоматически, либо вручную):
    ```bash
-   git checkout main
-   git pull origin main
+   git checkout master
+   git pull origin master
    git checkout -b feature/002-vector-install
    ```
 3. Делай коммит, пуш и открывай Pull Request в `main` с `Closes #N` в описании — после мержа карточка закроется сама.

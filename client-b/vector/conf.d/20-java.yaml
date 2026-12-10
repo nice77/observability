@@ -1,0 +1,12 @@
+sources:
+  java_logs:
+    type: file
+    include:
+      - /var/log/app/java.log
+    read_from: beginning
+
+sinks:
+  discard_java:
+    type: blackhole
+    inputs:
+      - java_logs

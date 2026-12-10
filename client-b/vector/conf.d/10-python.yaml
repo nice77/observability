@@ -1,0 +1,12 @@
+sources:
+  python_logs:
+    type: file
+    include:
+      - /var/log/app/python.log
+    read_from: beginning
+
+sinks:
+  discard_python:
+    type: blackhole
+    inputs:
+      - python_logs
