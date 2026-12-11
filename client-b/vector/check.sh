@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Проверка Vector, ACL, systemd и метрик трёх источников логов.
+# Проверка Vector, ACL, systemd и метрик шести источников логов.
 
 set -uo pipefail
 
@@ -51,7 +51,7 @@ fi
 
 echo
 echo "--- Чтение файлов"
-for f in python.log java.log nginx.log generator.log; do
+for f in python_api.log python_gateway.log java_auth.log java_billing.log nginx_web.log nginx_proxy.log generator.log; do
     if [[ -f "$LOG_DIR/$f" ]] && sudo -u vector test -r "$LOG_DIR/$f"; then
         ok "Vector читает $LOG_DIR/$f"
     else
@@ -100,11 +100,13 @@ if [[ -z "$METRICS_OUT" ]]; then
 else
     ok "Метрики доступны"
 
-    for COMPONENT in python_logs java_logs nginx_logs; do
+    for COMPONENT in python_api_source python_gateway_source java_auth_source java_billing_source nginx_web_source nginx_proxy_source; do
         COUNT="$(awk -v id="$COMPONENT" '
             /^vector_component_received_events_total/ && index($0, "component_id=\"" id "\"") {
-                value = $NF
-                total += value
+                value = $0
+                sub(/^.*\}[[:space:]]+/, "", value)
+                split(value, fields, /[[:space:]]+/)
+                total += fields[1]
                 found = 1
             }
             END {
