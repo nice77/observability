@@ -1,0 +1,302 @@
+{
+  "uid": "vector-stress",
+  "title": "Vector — нагрузка и буферы",
+  "tags": [
+    "vector"
+  ],
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-5m",
+    "to": "now"
+  },
+  "refresh": "5s",
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Источник данных",
+        "type": "datasource",
+        "query": "prometheus",
+        "refresh": 1
+      },
+      {
+        "name": "target",
+        "label": "Экспортёр Vector",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(vector_component_received_events_total{component_type=\"file\"}, instance)",
+        "refresh": 1,
+        "multi": false,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Поток логов: получено и отправлено",
+      "description": "Сравнивает суммарную скорость чтения файловых источников и обработки логов.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "eps",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    4
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "refId": "A",
+          "expr": "sum by (instance, student, workspace) (\n  rate(vector_component_received_events_total{component_type=\"file\",component_id=~\"(python|java|nginx)_.+_source\",instance=~\"${target:regex}\"}[$__rate_interval])\n)",
+          "legendFormat": "Получено · {{instance}}",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "refId": "B",
+          "expr": "sum by (instance, student, workspace) (\n  rate(vector_component_sent_events_total{component_type=\"blackhole\",component_id=~\"(python|java|nginx)_.+_sink\",instance=~\"${target:regex}\"}[$__rate_interval])\n)",
+          "legendFormat": "Отправлено · {{instance}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Отставание обработки логов по инстансам",
+      "description": "Вход минус выход.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "eps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "refId": "A",
+          "expr": "sum by (instance, student, workspace, stream) (\n  label_replace(\n    rate(vector_component_received_events_total{component_type=\"file\",component_id=~\"(python|java|nginx)_.+_source\",instance=~\"${target:regex}\"}[$__rate_interval]),\n    \"stream\", \"$1\", \"component_id\", \"(.+)_source\"\n  )\n)\n-\nsum by (instance, student, workspace, stream) (\n  label_replace(\n    rate(vector_component_sent_events_total{component_type=\"blackhole\",component_id=~\"(python|java|nginx)_.+_sink\",instance=~\"${target:regex}\"}[$__rate_interval]),\n    \"stream\", \"$1\", \"component_id\", \"(.+)_sink\"\n  )\n)",
+          "legendFormat": "{{stream}} · {{instance}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "События в буферах",
+      "description": "Текущее число событий в каждом буфере Vector.",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "refId": "A",
+          "expr": "vector_buffer_size_events{component_type=\"blackhole\",buffer_id=~\"(python|java|nginx)_.+_sink\",instance=~\"${target:regex}\"}",
+          "legendFormat": "{{buffer_id}} · {{stage}} · {{instance}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Размер буферов",
+      "description": "Текущий объём данных в буфере Vector в байтах.",
+      "gridPos": {
+        "x": 8,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "refId": "A",
+          "expr": "vector_buffer_size_bytes{component_type=\"blackhole\",buffer_id=~\"(python|java|nginx)_.+_sink\",instance=~\"${target:regex}\"}",
+          "legendFormat": "{{buffer_id}} · {{stage}} · {{instance}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Отброшено буферами",
+      "description": "Число событий, отброшенных каждым буфером с запуска Vector.",
+      "gridPos": {
+        "x": 16,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "refId": "A",
+          "expr": "sum by (instance, student, workspace, buffer_id, stage) (\n  vector_buffer_discarded_events_total{component_type=\"blackhole\",buffer_id=~\"(python|java|nginx)_.+_sink\",instance=~\"${target:regex}\"}\n)\nor\n0 * sum by (instance, student, workspace, buffer_id, stage) (\n  vector_buffer_size_events{component_type=\"blackhole\",buffer_id=~\"(python|java|nginx)_.+_sink\",instance=~\"${target:regex}\"}\n)",
+          "legendFormat": "{{buffer_id}} · {{stage}} · {{instance}}",
+          "range": true
+        }
+      ]
+    }
+  ]
+}
