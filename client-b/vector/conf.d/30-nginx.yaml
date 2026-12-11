@@ -1,12 +1,35 @@
 sources:
-  nginx_logs:
+  nginx_web_source:
     type: file
     include:
-      - /var/log/app/nginx.log
+      - /var/log/app/nginx_web.log
     read_from: beginning
 
+  nginx_proxy_source:
+    type: file
+    include:
+      - /var/log/app/nginx_proxy.log
+    read_from: beginning
+
+transforms:
+  nginx_proxy_transform:
+    type: remap
+    inputs:
+      - nginx_proxy_source
+    drop_on_error: true
+    drop_on_abort: true
+    source: |
+      .parsed = parse_regex!(.message, r'^(?P<timestamp>\S+ \S+) (?P<level>[A-Z]+) \[(?P<service>[^:]+):(?P<instance>[^\]]+)\] (?P<details>.+)$')
+      .service = "nginx-service"
+      .instance = "proxy"
+
 sinks:
-  discard_nginx:
+  nginx_web_sink:
     type: blackhole
     inputs:
-      - nginx_logs
+      - nginx_web_source
+
+  nginx_proxy_sink:
+    type: blackhole
+    inputs:
+      - nginx_proxy_transform

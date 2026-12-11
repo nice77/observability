@@ -8,6 +8,8 @@ from pathlib import Path
 from threading import Event, Lock
 from uuid import uuid4
 
+from terminal_status import InstanceStatus, StatusMonitor
+
 SERVICES = ("python", "java", "nginx")
 INSTANCES = {
     "python": ("api", "gateway"),
@@ -134,40 +136,69 @@ def run_instance(
     max_events,
     max_size,
     stop,
+    monitor,
 ):
     label = f"{service}-{instance}"
     app_log = log_dir / f"{service}_{instance}.log"
     journal = log_dir / "generator.log"
     started = time.monotonic()
     count = 0
+    file_size = 0
+    next_status_at = 0.0
     reason = "время работы истекло"
     changes = list(changes)
 
-    write_generator_log(journal, f"Запуск {label} (файл {app_log.name}). Режим: {mode}")
+    def report_status(running=True):
+        monitor.update(
+            InstanceStatus(
+                service=service,
+                instance=instance,
+                mode=mode,
+                events=count,
+                size_bytes=file_size,
+                file_name=app_log.name,
+                running=running,
+            )
+        )
+
+    write_generator_log(
+        journal,
+        f"Запуск {label} (файл {app_log.name}). Режим: {mode}",
+    )
 
     try:
         with app_log.open("a", encoding="utf-8", newline="\n") as file:
+            file_size = app_log.stat().st_size
+            report_status()
 
             while not stop.is_set():
                 elapsed = time.monotonic() - started
+
                 if elapsed >= duration:
                     break
 
                 while changes and changes[0][0] <= elapsed:
                     _, new_mode = changes.pop(0)
+
                     write_generator_log(
                         journal,
                         f"Смена режима {label}: {mode} -> {new_mode}",
                     )
+
                     mode = new_mode
+                    report_status()
 
                 next_deadline = changes[0][0] if changes else duration
 
                 if mode != "silent":
-                    line = build_log_line(mode, count, service, instance) + "\n"
+                    line = build_log_line(
+                        mode, count, service, instance
+                    ) + "\n"
+
                     line_size = len(line.encode("utf-8"))
 
-                    if app_log.stat().st_size + line_size > max_size:
+                    file_size = app_log.stat().st_size
+                    if file_size + line_size > max_size:
                         reason = "достигнут максимальный размер файла"
                         break
 
@@ -175,18 +206,25 @@ def run_instance(
                     file.flush()
 
                     count += 1
+                    file_size += line_size
+
+                    if elapsed >= next_status_at:
+                        report_status()
+                        next_status_at = elapsed + 0.2
 
                     if max_events is not None and count >= max_events:
                         reason = "достигнуто количество событий"
                         break
 
                     delay = get_delay(mode, requested_rate)
+
                     next_deadline = min(
                         next_deadline,
                         time.monotonic() - started + delay,
                     )
 
                 wait = started + next_deadline - time.monotonic()
+
                 if wait > 0:
                     stop.wait(wait)
 
@@ -199,8 +237,11 @@ def run_instance(
         raise
 
     finally:
+        report_status(running=False)
+
         elapsed = time.monotonic() - started
         rate = count / elapsed if elapsed > 0 else 0
+
         write_generator_log(
             journal,
             f"Остановка {label}. Режим: {mode}. "
@@ -219,37 +260,79 @@ def run_services(
     max_size,
 ):
     stop = Event()
+    monitor_stop = Event()
+    journal = log_dir / "generator.log"
+
+    monitor = StatusMonitor(
+        lambda message: write_generator_log(journal, message)
+    )
+
     instances = [
         (service, instance)
         for service in modes
         for instance in INSTANCES[service]
     ]
 
-    with ThreadPoolExecutor(max_workers=len(instances)) as workers:
-        jobs = [
-            workers.submit(
-                run_instance,
-                service,
-                instance,
-                modes[service],
-                sorted(changes.get(service, ()), key=lambda item: item[0]),
-                log_dir,
-                duration,
-                requested_rate,
-                max_events,
-                max_size,
-                stop,
-            )
-            for service, instance in instances
-        ]
+    for service, instance in instances:
+        app_log = log_dir / f"{service}_{instance}.log"
+
         try:
+            file_size = app_log.stat().st_size
+        except FileNotFoundError:
+            file_size = 0
+
+        monitor.update(
+            InstanceStatus(
+                service=service,
+                instance=instance,
+                mode=modes[service],
+                events=0,
+                size_bytes=file_size,
+                file_name=app_log.name,
+            )
+        )
+
+    with ThreadPoolExecutor(
+        max_workers=len(instances) + 1
+    ) as workers:
+
+        monitor_job = workers.submit(
+            monitor.run,
+            monitor_stop,
+            1.0,
+        )
+
+        try:
+            jobs = [
+                workers.submit(
+                    run_instance,
+                    service,
+                    instance,
+                    modes[service],
+                    sorted(
+                        changes.get(service, ()),
+                        key=lambda item: item[0],
+                    ),
+                    log_dir,
+                    duration,
+                    requested_rate,
+                    max_events,
+                    max_size,
+                    stop,
+                    monitor,
+                )
+                for service, instance in instances
+            ]
+
             for job in jobs:
                 job.result()
-        except KeyboardInterrupt:
-            stop.set()
-            raise
+
         finally:
             stop.set()
+            monitor_stop.set()
+
+    monitor_job.result()
+    monitor.publish()
 
 
 def run_demo_scenario(log_dir, phase_duration, max_events, max_size):

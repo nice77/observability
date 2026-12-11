@@ -22,7 +22,7 @@ echo "==> Каталог $LOG_DIR"
 install -d -m 0750 -o "$APP_USER" -g "$APP_GROUP" "$LOG_DIR"
 
 # Создаём файлы всех трёх сервисов и файл генератора.
-for f in python.log java.log nginx.log generator.log; do
+for f in python_api.log python_gateway.log java_auth.log java_billing.log nginx_web.log nginx_proxy.log generator.log; do
     if [[ ! -e "$LOG_DIR/$f" ]]; then
         install -m 0640 -o "$APP_USER" -g "$APP_GROUP" /dev/null "$LOG_DIR/$f"
     fi
