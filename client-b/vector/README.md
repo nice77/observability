@@ -118,3 +118,36 @@ Vector работает от системного пользователя `vect
 - Если сервис не запускается, проверь конфигурацию командой `vector validate --no-environment --config-dir /etc/vector/conf.d`.
 - Если метрики недоступны, проверь состояние службы `systemctl status vector` и доступность порта `9598`.
 - Если с server-A метрики не открываются, проверь сетевой доступ к порту `9598` на client-B.
+
+## Ротация логов
+
+При выполнении install.sh устанавливается logrotate и включается
+таймер logrotate-app.timer.
+
+Файлы /var/log/app/*.log ротируются при размере от 32 МиБ.
+Хранятся три сжатых архива каждого файла. Проверка повторяется
+через 10 секунд после завершения предыдущей.
+
+Используется copytruncate для сохранения исходного файла и его ACL.
+Генератор проверяет фактический размер файла перед записью.
+
+Проверка на client-B:
+
+```bash
+systemctl list-timers logrotate-app.timer
+sudo logrotate -f -s /var/lib/logrotate-app.status /etc/logrotate-app.conf
+ls -lh /var/log/app/
+getfacl /var/log/app/python_api.log
+sudo journalctl -u vector -n 50 --no-pager
+```
+
+После ротации счётчик полученных событий Vector должен продолжать
+расти. Проверить его можно в Grafana через Prometheus:
+
+```promql
+vector_component_received_events_total
+```
+
+При copytruncate возможна потеря отдельных записей между копированием
+и очисткой файла. При слишком высокой скорости записи генератор
+может достичь своего лимита до очередной ротации.

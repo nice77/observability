@@ -28,7 +28,7 @@ SUMS="vector-${VECTOR_VERSION}-SHA256SUMS"
 
 echo "==> Ставлю зависимости"
 apt-get update -q
-apt-get install -y -q curl ca-certificates acl
+apt-get install -y -q curl ca-certificates acl logrotate
 
 # 2. Скачиваем и проверяем пакет
 TMP_DIR="$(mktemp -d)"
@@ -93,9 +93,17 @@ ExecStart=${VECTOR_BIN} --config-dir /etc/vector/conf.d
 UNIT
 
 # 8. Запускаем Vector
+# Настраиваем ротацию логов
+echo "==> Настраиваю logrotate"
+install -m 0644 "$SCRIPT_DIR/logrotate-app" /etc/logrotate-app.conf
+sed -i "2i\\    su $(stat -c '%U %G' /var/log/app)" /etc/logrotate-app.conf
+install -m 0644 "$SCRIPT_DIR/logrotate-app.service" /etc/systemd/system/
+install -m 0644 "$SCRIPT_DIR/logrotate-app.timer" /etc/systemd/system/
+
 systemctl daemon-reload
 systemctl enable vector >/dev/null
 systemctl restart vector
+systemctl enable --now logrotate-app.timer
 sleep 3
 systemctl --no-pager --lines=0 status vector
 

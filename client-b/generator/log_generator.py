@@ -147,7 +147,6 @@ def run_instance(
 
     try:
         with app_log.open("a", encoding="utf-8", newline="\n") as file:
-            file_size = app_log.stat().st_size
 
             while not stop.is_set():
                 elapsed = time.monotonic() - started
@@ -168,7 +167,7 @@ def run_instance(
                     line = build_log_line(mode, count, service, instance) + "\n"
                     line_size = len(line.encode("utf-8"))
 
-                    if file_size + line_size > max_size:
+                    if app_log.stat().st_size + line_size > max_size:
                         reason = "достигнут максимальный размер файла"
                         break
 
@@ -176,7 +175,6 @@ def run_instance(
                     file.flush()
 
                     count += 1
-                    file_size += line_size
 
                     if max_events is not None and count >= max_events:
                         reason = "достигнуто количество событий"

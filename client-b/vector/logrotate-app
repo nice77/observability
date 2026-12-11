@@ -1,0 +1,8 @@
+/var/log/app/*.log {
+    size 32M
+    rotate 3
+    missingok
+    notifempty
+    compress
+    copytruncate
+}
