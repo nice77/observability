@@ -1,12 +1,35 @@
 sources:
-  java_logs:
+  java_auth_source:
     type: file
     include:
-      - /var/log/app/java.log
+      - /var/log/app/java_auth.log
     read_from: beginning
 
+  java_billing_source:
+    type: file
+    include:
+      - /var/log/app/java_billing.log
+    read_from: beginning
+
+transforms:
+  java_billing_transform:
+    type: remap
+    inputs:
+      - java_billing_source
+    drop_on_error: true
+    drop_on_abort: true
+    source: |
+      .parsed = parse_json!(.message)
+      .service = "java-service"
+      .instance = "billing"
+
 sinks:
-  discard_java:
+  java_auth_sink:
     type: blackhole
     inputs:
-      - java_logs
+      - java_auth_source
+
+  java_billing_sink:
+    type: blackhole
+    inputs:
+      - java_billing_transform
