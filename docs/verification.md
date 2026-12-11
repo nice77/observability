@@ -32,17 +32,17 @@ ss -lnt | grep ':9598'
 curl -fsS http://127.0.0.1:9598/metrics | head -n 15
 ```
 
-Ожидается Vector 0.57.0, active, ACL для пользователя vector и метрики. Если python.log ещё не существует, сначала запустить генератор от пользователя-владельца каталога логов (не от root):
+Ожидается Vector 0.57.0, active, ACL для пользователя vector и метрики. Если python_api.log ещё не существует, сначала запустить генератор от пользователя-владельца каталога логов (не от root):
 
 ```bash
-python3 client-b/generator/log_generator.py --mode standard --duration 60
+python3 client-b/generator/log_generator.py --service all --mode standard --duration 60
 ```
 
 В другом терминале:
 
 ```bash
-tail -n 3 /var/log/app/python.log
-sudo -u vector head -n 1 /var/log/app/python.log
+tail -n 3 /var/log/app/python_api.log
+sudo -u vector head -n 1 /var/log/app/python_api.log
 curl -fsS http://localhost:9598/metrics | grep 'vector_component_.*events_total' | head -n 20
 ```
 
@@ -87,11 +87,11 @@ up{job="vector"}
 Ожидается 1 для нужного instance. Затем при работающем генераторе проверить:
 
 ```promql
-vector_component_received_events_total{component_id="python_logs"}
+vector_component_received_events_total{component_id="python_api_source"}
 ```
 
 ```promql
-rate(vector_component_received_events_total{component_id="python_logs"}[1m])
+rate(vector_component_received_events_total{component_id="python_api_source"}[1m])
 ```
 
 Ожидается наличие серии и положительная скорость во время записи. Нулевое значение допустимо при отсутствии событий, а пустая серия не равна нулю: при необходимости проверить наличие метрики в `/metrics` и интервал сбора. Для первой демонстрации не требуется готовый дашборд.
@@ -117,7 +117,7 @@ CLIENT_B_IP=192.168.64.6 SERVER_A_IP=192.168.64.5 bash scripts/check_stand.sh
 - [ ] Обе ВМ запущены, имена и адреса соответствуют схеме.
 - [ ] Маршрут между ВМ есть, ping или HTTP проходит.
 - [ ] Vector 0.57.0 работает; ACL позволяют читать лог от имени vector.
-- [ ] Генератор пишет JSON в python.log.
+- [ ] Генератор пишет JSON в python_api.log.
 - [ ] С server-A получены метрики через curl на 9598.
 - [ ] Prometheus и Grafana запущены, 9090 и 3000 доступны.
 - [ ] В Prometheus Targets нужная цель UP.
@@ -140,9 +140,9 @@ mkdir -p ~/lab5-runtime/vector-data
 mkdir -p ~/lab5-runtime/logs
 mkdir -p ~/lab5-runtime/conf.d
 
-touch ~/lab5-runtime/logs/python.log
-touch ~/lab5-runtime/logs/java.log
-touch ~/lab5-runtime/logs/nginx.log
+touch ~/lab5-runtime/logs/python_api.log ~/lab5-runtime/logs/python_gateway.log
+touch ~/lab5-runtime/logs/java_auth.log ~/lab5-runtime/logs/java_billing.log
+touch ~/lab5-runtime/logs/nginx_web.log ~/lab5-runtime/logs/nginx_proxy.log
 ```
 
 Копирование конфигураций с заменой системных путей на пользовательские:
@@ -187,4 +187,4 @@ python3 client-b/generator/log_generator.py \\
 curl -fsS http://localhost:9598/metrics
 ```
 
-В выводе должны присутствовать метрики для источников `python_logs`, `java_logs` и `nginx_logs`.
+В выводе должны присутствовать метрики для источников `python_api_source`, `python_gateway_source`, `java_auth_source`, `java_billing_source`, `nginx_web_source`, `nginx_proxy_source`.
