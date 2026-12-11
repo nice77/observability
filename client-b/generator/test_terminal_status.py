@@ -1,15 +1,15 @@
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
 
-from terminal_status import StatusMonitor
-
 from terminal_status import (
     InstanceStatus,
     StatusReporter,
+    StatusMonitor,
     format_size,
 )
 
@@ -47,7 +47,10 @@ class TestTerminalStatus(unittest.TestCase):
         reporter = StatusReporter()
 
         reporter.render([self.make_status(100)], now=1)
-        output = reporter.render([self.make_status(300)], now=3)
+        output = reporter.render(
+            [self.make_status(300)],
+            now=3,
+        )
 
         row = output.splitlines()[2]
         rate = row.split("|")[3].strip()
@@ -72,7 +75,10 @@ class TestTerminalStatus(unittest.TestCase):
         reporter = StatusReporter()
 
         reporter.render([self.make_status(100)], now=1)
-        output = reporter.render([self.make_status(10)], now=2)
+        output = reporter.render(
+            [self.make_status(10)],
+            now=2,
+        )
 
         row = output.splitlines()[2]
 
@@ -111,6 +117,7 @@ class TestTerminalStatus(unittest.TestCase):
 
         for status in statuses:
             self.assertIn(status.file_name, output)
+
 
 class TestStatusMonitor(unittest.TestCase):
 
@@ -167,7 +174,8 @@ class TestStatusMonitor(unittest.TestCase):
 
             monitor = StatusMonitor(
                 lambda message: write_generator_log(
-                    journal, message
+                    journal,
+                    message,
                 )
             )
 
@@ -182,6 +190,49 @@ class TestStatusMonitor(unittest.TestCase):
             self.assertIn("GENERATOR STATUS", saved)
             self.assertIn("python_api.log", saved)
             self.assertNotIn("\x1b", saved)
-            
+
+    def test_concurrent_updates(self):
+        monitor = StatusMonitor(lambda message: None)
+
+        instances = (
+            ("python", "api"),
+            ("python", "gateway"),
+            ("java", "auth"),
+            ("java", "billing"),
+            ("nginx", "web"),
+            ("nginx", "proxy"),
+        )
+
+        def worker(pair):
+            service, instance = pair
+
+            for events in range(1, 1001):
+                monitor.update(
+                    InstanceStatus(
+                        service=service,
+                        instance=instance,
+                        mode="stress",
+                        events=events,
+                        size_bytes=events * 256,
+                        file_name=f"{service}_{instance}.log",
+                    )
+                )
+
+        with ThreadPoolExecutor(max_workers=6) as executor:
+            list(executor.map(worker, instances))
+
+        statuses = monitor.snapshot()
+
+        self.assertEqual(len(statuses), 6)
+        self.assertEqual(
+            sum(status.events for status in statuses),
+            6000,
+        )
+
+        for status in statuses:
+            self.assertEqual(status.events, 1000)
+            self.assertEqual(status.size_bytes, 256000)
+
+
 if __name__ == "__main__":
     unittest.main()
