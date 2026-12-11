@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# Создаёт /var/log/app и даёт пользователю vector право только на чтение
-# текущих и будущих файлов через ACL (включая default ACL).
-#
-# Можно запускать отдельно и повторно:
-#   sudo ./client-b/vector/setup-acl.sh
+# Создаёт каталог логов и предоставляет Vector доступ только на чтение.
 
 set -euo pipefail
 
@@ -22,23 +18,23 @@ fi
 
 APP_GROUP="$(id -gn "$APP_USER")"
 
-echo "==> Каталог $LOG_DIR (владелец $APP_USER:$APP_GROUP, 750)"
+echo "==> Каталог $LOG_DIR"
 install -d -m 0750 -o "$APP_USER" -g "$APP_GROUP" "$LOG_DIR"
 
-# Файлы создаём заранее, чтобы Vector видел их сразу после старта
-for f in python.log generator.log; do
+# Создаём файлы всех трёх сервисов и файл генератора.
+for f in python.log java.log nginx.log generator.log; do
     if [[ ! -e "$LOG_DIR/$f" ]]; then
         install -m 0640 -o "$APP_USER" -g "$APP_GROUP" /dev/null "$LOG_DIR/$f"
     fi
 done
 
-echo "==> ACL для $VECTOR_USER"
-# Доступ к уже существующим файлам и каталогу:
-#   r - читать файлы, X - заходить в каталоги (x только для каталогов)
+echo "==> Настраиваю ACL для $VECTOR_USER"
+
+# Разрешаем Vector читать существующие файлы.
 setfacl -R -m "u:${VECTOR_USER}:rX" "$LOG_DIR"
 
-# Default ACL: всё, что появится в каталоге позже (новые и ротированные
-# файлы), автоматически получит права на чтение для vector
+# Новые файлы автоматически получат право чтения для Vector.
 setfacl -d -m "u:${VECTOR_USER}:rX" "$LOG_DIR"
 
+echo "==> Проверяю права доступа"
 getfacl -p "$LOG_DIR"

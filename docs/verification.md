@@ -132,29 +132,53 @@ CLIENT_B_IP=192.168.64.6 SERVER_A_IP=192.168.64.5 bash scripts/check_stand.sh
 Доступ к стенду осуществляется через ZeroTier и Coder.
 Каждый участник работает в отдельном Docker-контейнере.
 
-В контейнере отсутствует каталог /var/lib/vector,
-поэтому для запуска Vector создаются пользовательские каталоги.
+В контейнере можно проверить конфигурацию Vector без установки системной службы.
+Для этого создаются временные каталоги логов, состояния и конфигураций:
 
 ```bash
 mkdir -p ~/lab5-runtime/vector-data
 mkdir -p ~/lab5-runtime/logs
+mkdir -p ~/lab5-runtime/conf.d
+
 touch ~/lab5-runtime/logs/python.log
+touch ~/lab5-runtime/logs/java.log
+touch ~/lab5-runtime/logs/nginx.log
+```
 
-sed -e "s|/var/lib/vector|$HOME/lab5-runtime/vector-data|g" \
-    -e "s|/var/log/app|$HOME/lab5-runtime/logs|g" \
-    client-b/vector/vector.yaml > ~/lab5-runtime/vector.yaml
+Копирование конфигураций с заменой системных путей на пользовательские:
 
-vector validate ~/lab5-runtime/vector.yaml
-vector --config ~/lab5-runtime/vector.yaml
+```bash
+for file in client-b/vector/conf.d/*.yaml; do
+    name=$(basename "$file")
+    sed \\
+      -e "s|/var/lib/vector|$HOME/lab5-runtime/vector-data|g" \\
+      -e "s|/var/log/app|$HOME/lab5-runtime/logs|g" \\
+      "$file" > "$HOME/lab5-runtime/conf.d/$name"
+done
+```
+
+Проверка всех конфигурационных файлов:
+
+```bash
+vector validate --no-environment --config-dir ~/lab5-runtime/conf.d
+```
+
+Запуск Vector:
+
+```bash
+vector --config-dir ~/lab5-runtime/conf.d
 ```
 
 В другом терминале запустить генератор:
 
 ```bash
-python3 client-b/generator/log_generator.py \
-  --mode standard \
-  --log-dir ~/lab5-runtime/logs \
-  --duration 15
+python3 client-b/generator/log_generator.py \\
+  --service all \\
+  --python-mode standard \\
+  --java-mode standard \\
+  --nginx-mode standard \\
+  --duration 15 \\
+  --log-dir ~/lab5-runtime/logs
 ```
 
 Проверить метрики:
@@ -163,61 +187,4 @@ python3 client-b/generator/log_generator.py \
 curl -fsS http://localhost:9598/metrics
 ```
 
-Прямой доступ к Prometheus закрыт администратором.
-ICMP внутри контейнера ограничен.
-Grafana доступна через браузер.
-
-Вместо Explore используется редактор запросов панели
-дашборда Grafana с источником данных Prometheus.
-
-Запрос для проверки доступности источников:
-
-```promql
-up{job="vector-students"}
-```
-
-Запрос для проверки обработанных логов:
-
-```promql
-vector_component_received_events_total{component_id="python_logs"}
-```
-
-Свой источник можно определить по меткам student,
-workspace и host.
-
-Автоматическая проверка из Coder:
-
-```bash
-bash scripts/check_stand.sh --coder
-```
-
-Этот режим проверяет локальный экспортер Vector.
-Prometheus и Grafana проверяются отдельно через браузер.
-Код 0 означает успех автоматических проверок,
-а не всей удалённой инфраструктуры.
-
-## 8. Результаты тестирования от 04.12.2026
-
-Исполнитель: Chumakov Arseniy.
-
-| Проверка | Результат |
-|---|---|
-| Подключение через ZeroTier и Coder | OK |
-| Vector 0.57.0 | OK |
-| Python 3.12.3 | OK |
-| Генерация JSON-логов | 15 событий |
-| Получено Vector | 15 событий |
-| Обработано Blackhole | 15 событий |
-| Потери в данном тесте | 0 |
-| Экспортер метрик 9598 | OK |
-| Сбор метрик Prometheus | OK |
-| Отображение метрик Grafana | OK |
-| Значение up | 1 |
-| Прямой доступ к Prometheus | Ограничен администратором |
-| ICMP в контейнере | Operation not permitted |
-
-Цепочка Python - Vector - Prometheus - Grafana
-проверена на общем удалённом стенде.
-
-Проверка инструкции на двух чистых локальных ВМ
-Ubuntu 24.04, включая ACL, остаётся отдельной задачей.
+В выводе должны присутствовать метрики для источников `python_logs`, `java_logs` и `nginx_logs`.

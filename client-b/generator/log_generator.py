@@ -8,13 +8,15 @@ from pathlib import Path
 from threading import Event, Lock
 from uuid import uuid4
 
-
 SERVICES = ("python", "java", "nginx")
+INSTANCES = {
+    "python": ("api", "gateway"),
+    "java": ("auth", "billing"),
+    "nginx": ("web", "proxy"),
+}
 MODES = ("standard", "stress", "silent", "errors")
 JOURNAL_LOCK = Lock()
 
-# На каждом этапе сервисы работают одновременно. Набор режимов меняется так,
-# чтобы на дашборде были видны нормальный поток, молчание, нагрузка и ошибки.
 DEMO_PHASES = (
     {"python": "standard", "java": "silent", "nginx": "stress"},
     {"python": "silent", "java": "errors", "nginx": "standard"},
@@ -22,15 +24,13 @@ DEMO_PHASES = (
 )
 
 
-def build_log_record(mode, service="python"):
-    """Создать структурированное событие выбранного сервиса."""
+def build_log_record(mode, service="python", instance="api"):
     if mode == "errors":
         status_code = random.choice([500, 502, 503])
         level = random.choice(["ERROR", "CRITICAL"])
         message = "Simulated application failure"
     else:
         status_code = random.choice([200, 200, 200, 201, 400, 404, 500])
-
         if status_code >= 500:
             level = "ERROR"
             message = "Internal server error"
@@ -44,6 +44,7 @@ def build_log_record(mode, service="python"):
     record = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "service": f"{service}-service",
+        "instance": instance,
         "mode": mode,
         "level": level,
         "message": message,
@@ -60,30 +61,49 @@ def build_log_record(mode, service="python"):
     return record
 
 
-def build_log_line(mode, event_number=0, service="python"):
-    """Создать строку лога, включая невалидные варианты режима errors."""
-    record = build_log_record(mode, service)
+def build_text_line(record):
+    timestamp = datetime.fromisoformat(record["timestamp"])
+    parts = [
+        timestamp.strftime("%Y-%m-%d %H:%M:%S"),
+        record["level"],
+        f"[{record['service']}:{record['instance']}]",
+        record["message"],
+    ]
+    if "request_method" in record:
+        parts.append(f"method={record['request_method']}")
+    parts.append(f"status={record['status_code']}")
+    parts.append(f"latency={record['latency_ms']}ms")
+    parts.append(f"request_id={record['request_id']}")
+    return " ".join(parts)
+
+
+def build_log_line(mode, event_number=0, service="python", instance="api"):
+    record = build_log_record(mode, service, instance)
 
     if mode != "errors":
+        if service == "nginx":
+            return build_text_line(record)
         return json.dumps(record)
 
-    # Чередование делает появление каждого формата гарантированным.
     variant = event_number % 3
 
     if variant == 0:
+        if service == "nginx":
+            return build_text_line(record)
         return json.dumps(record)
     if variant == 1:
+        if service == "nginx":
+            return f"MALFORMED_TEXT [{record['service']}:{record['instance']}]"
         return json.dumps(record)[:-1]
 
     return (
         f"UNEXPECTED_FORMAT timestamp={record['timestamp']} "
-        f"service={record['service']} level={record['level']} "
-        "message=simulated_failure"
+        f"service={record['service']} instance={record['instance']} "
+        f"level={record['level']} message=simulated_failure"
     )
 
 
 def write_generator_log(log_file, message):
-    """Потокобезопасно записать действие генератора."""
     timestamp = datetime.now(timezone.utc).isoformat()
     line = f"[{timestamp}] {message}"
 
@@ -103,8 +123,9 @@ def get_delay(mode, requested_rate):
     return 0
 
 
-def run_service(
-    name,
+def run_instance(
+    service,
+    instance,
     mode,
     changes,
     log_dir,
@@ -114,15 +135,15 @@ def run_service(
     max_size,
     stop,
 ):
-    """Запустить один имитируемый сервис в рабочем потоке."""
-    app_log = log_dir / f"{name}.log"
+    label = f"{service}-{instance}"
+    app_log = log_dir / f"{service}_{instance}.log"
     journal = log_dir / "generator.log"
     started = time.monotonic()
     count = 0
     reason = "время работы истекло"
     changes = list(changes)
 
-    write_generator_log(journal, f"Запуск {name}-service. Режим: {mode}")
+    write_generator_log(journal, f"Запуск {label} (файл {app_log.name}). Режим: {mode}")
 
     try:
         with app_log.open("a", encoding="utf-8", newline="\n") as file:
@@ -137,39 +158,39 @@ def run_service(
                     _, new_mode = changes.pop(0)
                     write_generator_log(
                         journal,
-                        f"Смена режима {name}-service: {mode} -> {new_mode}",
+                        f"Смена режима {label}: {mode} -> {new_mode}",
                     )
                     mode = new_mode
 
                 next_deadline = changes[0][0] if changes else duration
 
-                if mode == "silent":
-                    stop.wait(max(0, started + next_deadline - time.monotonic()))
-                    continue
+                if mode != "silent":
+                    line = build_log_line(mode, count, service, instance) + "\n"
+                    line_size = len(line.encode("utf-8"))
 
-                line = build_log_line(mode, count, name) + "\n"
-                line_size = len(line.encode("utf-8"))
+                    if file_size + line_size > max_size:
+                        reason = "достигнут максимальный размер файла"
+                        break
 
-                if file_size + line_size > max_size:
-                    reason = "достигнут максимальный размер файла"
-                    break
+                    file.write(line)
+                    file.flush()
 
-                file.write(line)
-                file.flush()
-                count += 1
-                file_size += line_size
+                    count += 1
+                    file_size += line_size
 
-                if max_events is not None and count >= max_events:
-                    reason = "достигнуто количество событий"
-                    break
+                    if max_events is not None and count >= max_events:
+                        reason = "достигнуто количество событий"
+                        break
 
-                delay = get_delay(mode, requested_rate)
-                if delay > 0:
-                    deadline = min(
-                        started + next_deadline,
-                        time.monotonic() + delay,
+                    delay = get_delay(mode, requested_rate)
+                    next_deadline = min(
+                        next_deadline,
+                        time.monotonic() - started + delay,
                     )
-                    stop.wait(max(0, deadline - time.monotonic()))
+
+                wait = started + next_deadline - time.monotonic()
+                if wait > 0:
+                    stop.wait(wait)
 
             if stop.is_set():
                 reason = "работа прервана"
@@ -181,12 +202,12 @@ def run_service(
 
     finally:
         elapsed = time.monotonic() - started
-        actual_rate = count / elapsed if elapsed else 0
+        rate = count / elapsed if elapsed > 0 else 0
         write_generator_log(
             journal,
-            f"Остановка {name}-service. Режим: {mode}. "
+            f"Остановка {label}. Режим: {mode}. "
             f"Событий: {count}. Время: {elapsed:.2f} с. "
-            f"Скорость: {actual_rate:.2f} событий/с. Причина: {reason}",
+            f"Скорость: {rate:.2f} событий/с. Причина: {reason}",
         )
 
 
@@ -199,16 +220,21 @@ def run_services(
     max_events,
     max_size,
 ):
-    """Параллельно запустить выбранные сервисы."""
     stop = Event()
+    instances = [
+        (service, instance)
+        for service in modes
+        for instance in INSTANCES[service]
+    ]
 
-    with ThreadPoolExecutor(max_workers=len(modes)) as workers:
+    with ThreadPoolExecutor(max_workers=len(instances)) as workers:
         jobs = [
             workers.submit(
-                run_service,
-                name,
-                mode,
-                sorted(changes.get(name, []), key=lambda item: item[0]),
+                run_instance,
+                service,
+                instance,
+                modes[service],
+                sorted(changes.get(service, ()), key=lambda item: item[0]),
                 log_dir,
                 duration,
                 requested_rate,
@@ -216,13 +242,12 @@ def run_services(
                 max_size,
                 stop,
             )
-            for name, mode in modes.items()
+            for service, instance in instances
         ]
-
         try:
             for job in jobs:
                 job.result()
-        except (KeyboardInterrupt, OSError):
+        except KeyboardInterrupt:
             stop.set()
             raise
         finally:
@@ -230,19 +255,14 @@ def run_services(
 
 
 def run_demo_scenario(log_dir, phase_duration, max_events, max_size):
-    """Прогнать демонстрационные этапы на трёх сервисах."""
     journal = log_dir / "generator.log"
     write_generator_log(
         journal,
-        "Запуск demo-сценария для трёх сервисов. "
-        f"Длительность этапа: {phase_duration} с",
+        f"Запуск demo-сценария. Длительность этапа: {phase_duration} с",
     )
 
-    for phase_number, modes in enumerate(DEMO_PHASES, start=1):
-        write_generator_log(
-            journal,
-            f"Этап demo {phase_number}/{len(DEMO_PHASES)}",
-        )
+    for index, modes in enumerate(DEMO_PHASES, start=1):
+        write_generator_log(journal, f"Этап demo-сценария {index}/{len(DEMO_PHASES)}")
         for service, mode in modes.items():
             write_generator_log(
                 journal,
