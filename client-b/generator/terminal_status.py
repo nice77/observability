@@ -10,6 +10,7 @@ class InstanceStatus:
     events: int
     size_bytes: int
     file_name: str
+    running: bool = True
 
 
 def format_size(size_bytes):
@@ -36,7 +37,7 @@ class StatusReporter:
         )
 
         rows = [
-            ("Service", "Instance", "Mode", "Events/s", "Size", "File")
+            ("Service", "Instance", "Mode", "Events/s", "Size", "File", "State")
         ]
 
         current = {}
@@ -47,7 +48,7 @@ class StatusReporter:
 
             rate = "-"
 
-            if previous is not None and elapsed > 0:
+            if status.running and previous is not None and elapsed > 0:
                 delta = status.events - previous
 
                 if delta >= 0:
@@ -62,6 +63,7 @@ class StatusReporter:
                 rate,
                 format_size(status.size_bytes),
                 status.file_name,
+                "RUNNING" if status.running else "STOPPED",
             ))
 
         self._previous = current
