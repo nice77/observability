@@ -1,17 +1,22 @@
 # Vector 0.57.0 на client-B
 
-Установка Vector строго версии `0.57.0`, настройка прав на `/var/log/app/` (сервис читает логи, но работает не от root) и конфиг для чтения логов генератора и отдачи метрик в Prometheus.
+Vector читает логи трёх сервисов — Python, Java и NGINX — из `/var/log/app/`. Для каждого сервиса настроены два источника, один remap transform и два blackhole sinks. Внутренние метрики Vector передаются в Prometheus через порт `9598`.
 
-| Файл | Что делает |
+## Структура конфигурации
+
+| Файл | Назначение |
 |------|------------|
-| `install.sh` | ставит Vector 0.57.0 (amd64 или arm64), вызывает `setup-acl.sh`, кладёт `vector.yaml` в `/etc/vector/` и запускает сервис |
-| `setup-acl.sh` | создаёт `/var/log/app/` и выдаёт ACL пользователю `vector` |
-| `vector.yaml` | конфиг: `python.log` → `blackhole`, внутренние метрики → `prometheus_exporter` на `:9598` |
-| `check.sh` | проверяет версию, ACL, запуск сервиса и метрики |
+| `install.sh` | Устанавливает Vector 0.57.0, копирует конфигурации, настраивает systemd и запускает сервис |
+| `setup-acl.sh` | Создаёт каталог логов и предоставляет пользователю `vector` доступ на чтение |
+| `check.sh` | Проверяет версию, конфигурацию, права, сервис и метрики |
+| `conf.d/00-metrics.yaml` | Источник внутренних метрик и Prometheus Exporter |
+| `conf.d/10-python.yaml` | Обработка python_api и python_gateway |
+| `conf.d/20-java.yaml` | Обработка java_auth и java_billing |
+| `conf.d/30-nginx.yaml` | Обработка nginx_web и nginx_proxy |
 
 ## Установка
 
-На `client-B` из корня репозитория:
+На client-B из корня репозитория:
 
 ```bash
 chmod +x client-b/vector/*.sh
@@ -19,104 +24,97 @@ sudo ./client-b/vector/install.sh
 sudo ./client-b/vector/check.sh
 ```
 
-Скрипт сам определяет архитектуру через `dpkg --print-architecture`:
-- VirtualBox → `amd64` → `vector_0.57.0-1_amd64.deb`
-- UTM (Mac на Apple Silicon) → `arm64` → `vector_0.57.0-1_arm64.deb`
+Скрипт определяет архитектуру через `dpkg --print-architecture`:
+- `amd64` — пакет для VirtualBox;
+- `arm64` — пакет для ARM64.
 
-Пакет качается с GitHub Releases Vector, а не из apt-репозитория: так версия гарантированно `0.57.0`, и не мешает смена ключа подписи apt-репозитория Vector. Контрольная сумма сверяется с `vector-0.57.0-SHA256SUMS`. После установки пакет закрепляется через `apt-mark hold vector`, чтобы `apt upgrade` его не обновил.
+Устанавливается Vector версии `0.57.0`. Пакет скачивается с GitHub Releases, проверяется по SHA256 и закрепляется через `apt-mark hold`.
 
-Владелец каталога логов — пользователь, запустивший `sudo` (тот, кто будет запускать генератор). Другого пользователя можно указать так: `sudo APP_USER=имя ./client-b/vector/install.sh`.
+Владелец каталога логов — пользователь, запустивший установку через `sudo`. Другого пользователя можно указать через `APP_USER`.
 
-После изменения `vector.yaml` достаточно ещё раз запустить `sudo ./client-b/vector/install.sh`: он скопирует новый конфиг, проверит его и перезапустит сервис.
+## Как работает конфигурация
 
-## Конфиг (`vector.yaml`)
-
-Vector читает логи генератора и отдаёт метрики для Prometheus. Пока без обработки самих логов: просто читаем `python.log` и отправляем события в `blackhole`.
-
-- источник `python_logs` (`file`) — `/var/log/app/python.log`, с начала файла;
-- источник `vector_metrics` (`internal_metrics`) — внутренние метрики Vector, обновляются раз в секунду;
-- sink `discard_logs` (`blackhole`) — события никуда не отправляются, только считаются;
-- sink `prometheus_metrics` (`prometheus_exporter`) — метрики на `0.0.0.0:9598`, доступны по сети.
-
-Проверка конфига из корня проекта:
+Vector загружает все YAML-файлы из `/etc/vector/conf.d/` благодаря запуску через:
 
 ```bash
-vector validate client-b/vector/vector.yaml
+vector --config-dir /etc/vector/conf.d
 ```
 
-Запуск вручную, без службы (сначала останови службу: `sudo systemctl stop vector`, иначе порт `9598` будет занят):
+В конфигурации определены шесть источников:
+
+- `python_api_source` и `python_gateway_source` читают файлы Python;
+- `java_auth_source` и `java_billing_source` читают файлы Java;
+- `nginx_web_source` и `nginx_proxy_source` читают файлы Nginx.
+
+Первый инстанс каждого сервиса подключён к blackhole напрямую, второй проходит через remap transform. События не отправляются во внешнюю систему, но Vector учитывает их в метриках.
+
+Отдельно настроен источник `vector_metrics` типа `internal_metrics`. Sink `prometheus_metrics` типа `prometheus_exporter` публикует метрики на `0.0.0.0:9598`.
+
+Проверка объединённой конфигурации из корня репозитория:
 
 ```bash
-vector --config client-b/vector/vector.yaml
+vector validate --no-environment --config-dir client-b/vector/conf.d
 ```
 
-Метрики локально:
+## Генерация логов
+
+Генератор поддерживает три сервиса. Пример запуска всех трёх:
 
 ```bash
-curl http://localhost:9598/metrics
+python3 client-b/generator/log_generator.py \
+  --service all \
+  --python-mode standard \
+  --java-mode silent \
+  --nginx-mode errors \
+  --duration 60
+```
+
+После запуска должны появляться файлы:
+
+- `/var/log/app/python_api.log`, `/var/log/app/python_gateway.log`;
+- `/var/log/app/java_auth.log`, `/var/log/app/java_billing.log`;
+- `/var/log/app/nginx_web.log`, `/var/log/app/nginx_proxy.log`.
+
+## Проверка метрик
+
+На client-B:
+
+```bash
+curl -fsS http://localhost:9598/metrics
 ```
 
 С server-A:
 
 ```bash
-curl http://10.0.0.6:9598/metrics
+curl -fsS http://10.0.0.6:9598/metrics
 ```
 
-## Какие права выставлены и зачем
+Для проверки отдельных источников найди в выводе метрики `vector_component_received_events_total` с соответствующими значениями `component_id`: `python_api_source`, `python_gateway_source`, `java_auth_source`, `java_billing_source`, `nginx_web_source`, `nginx_proxy_source`.
 
-Vector из deb-пакета работает от системного пользователя `vector` (в systemd-юните `User=vector`). Запускать его от root не нужно и небезопасно: если в нём найдётся уязвимость, атакующий получит всю систему. Пользователю `vector` нужно только читать логи.
-
-| Объект | Права | Зачем |
-|--------|-------|-------|
-| `/var/log/app/` | `drwxr-x---` владелец — пользователь генератора | генератор пишет логи, остальные пользователи их не видят |
-| `/var/log/app/` | ACL `user:vector:r-x` | `vector` может зайти в каталог и увидеть список файлов |
-| `/var/log/app/*.log` | ACL `user:vector:r--` | `vector` может читать существующие логи, но не может их изменить |
-| `/var/log/app/` | default ACL `default:user:vector:r-x` | новые файлы (в том числе после ротации) сразу получают право чтения для `vector` |
-| `/var/lib/vector/` | владелец `vector` (создаёт пакет) | здесь Vector хранит, до какого места прочитал каждый файл |
-
-Команды, которыми это сделано (в `setup-acl.sh`):
+Основная проверка:
 
 ```bash
-setfacl -R -m u:vector:rX /var/log/app    # текущие файлы и каталог
-setfacl -d -m u:vector:rX /var/log/app    # default ACL для новых файлов
+sudo ./client-b/vector/check.sh
 ```
 
-`X` (большая) даёт право `x` только каталогам, файлы получают только `r`.
+Скрипт проверяет конфигурацию, ACL, работу службы, запуск через `--config-dir` и наличие метрик всех шести источников.
 
-Почему ACL, а не просто добавить `vector` в группу или сделать `chmod 755`: ACL даёт доступ ровно одному пользователю и только на чтение, не открывая логи всем остальным и не меняя владельца файлов.
+## Права доступа
 
-Важно: право из default ACL ограничивается маской, а маска берётся из групповых прав нового файла. Если программа создаёт файл с правами `600` (или `umask 077`), то `vector` его читать не сможет. Генератор создаёт файлы с обычными `644`/`640`, так что всё работает.
+Vector работает от системного пользователя `vector`, а не от `root`. Ему предоставляется доступ только на чтение логов.
 
-## Проверка
+| Объект | Права | Назначение |
+|--------|-------|------------|
+| `/var/log/app/` | ACL `user:vector:r-x` | Возможность просматривать каталог |
+| Файлы логов | ACL `user:vector:r--` | Чтение логов без возможности изменения |
+| `/var/log/app/` | Default ACL | Права для новых файлов |
+| `/var/lib/vector/` | Владелец `vector` | Хранение состояния чтения файлов |
 
-```bash
-vector --version          # vector 0.57.0 (...)
-getfacl /var/log/app      # есть user:vector:r-x и default:user:vector:r-x
-sudo -u vector head /var/log/app/python.log   # чтение от имени vector
-systemctl status vector   # active (running)
-ps -o user,cmd -C vector  # процесс работает от vector
-journalctl -u vector -n 50 --no-pager | grep -i "permission denied"   # пусто
-curl -s localhost:9598/metrics | head   # метрики для Prometheus
-```
+Настройка прав выполняется скриптом `setup-acl.sh`.
 
-Всё это одной командой делает `sudo ./client-b/vector/check.sh`. В конце он показывает, сколько строк прочитал Vector из файлов-источников.
+## Если что-то не работает
 
-## Что проверили
-
-Конфиг (на Windows с Vector 0.57.0, с изменёнными путями во временной копии конфига):
-- standard — все 10 событий обработаны
-- stress — все 100000 событий обработаны
-- silent — счётчики событий не растут
-
-Всего прошло 100010 событий, потерь не обнаружено.
-
-Установка и права (на ВМ с Ubuntu 22.04 x86_64): `vector --version` выдаёт `0.57.0`, ACL для `vector` выставлены, сервис запускается от пользователя `vector` без ошибок доступа, после запуска генератора Vector читает `python.log`, метрики отдаются на `:9598`.
-
-Ещё нужно проверить на Ubuntu 24.04 и arm64, а также подключение Prometheus с server-A.
-
-## Если что-то не так
-
-- `Permission denied` в `journalctl -u vector` — перезапусти `sudo ./client-b/vector/setup-acl.sh`, затем `sudo systemctl restart vector`.
-- Сервис не стартует, пишет про отсутствие конфига — проверь, что есть `/etc/vector/vector.yaml` (с версии 0.56 пакет его больше не создаёт), или запусти `install.sh` ещё раз.
-- Если долго не писать логи, Vector убирает счётчики для источника из `:9598/metrics`, а при новых событиях считает заново с нуля — это нормально.
-- Порт `9598` должен быть доступен с `server-A`: если включён `ufw`, выполни `sudo ufw allow from 10.0.0.5 to any port 9598 proto tcp`.
+- Если в журнале есть `Permission denied`, повторно выполни `sudo ./client-b/vector/setup-acl.sh`, затем перезапусти Vector.
+- Если сервис не запускается, проверь конфигурацию командой `vector validate --no-environment --config-dir /etc/vector/conf.d`.
+- Если метрики недоступны, проверь состояние службы `systemctl status vector` и доступность порта `9598`.
+- Если с server-A метрики не открываются, проверь сетевой доступ к порту `9598` на client-B.

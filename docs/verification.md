@@ -32,17 +32,17 @@ ss -lnt | grep ':9598'
 curl -fsS http://127.0.0.1:9598/metrics | head -n 15
 ```
 
-Ожидается Vector 0.57.0, active, ACL для пользователя vector и метрики. Если python.log ещё не существует, сначала запустить генератор от пользователя-владельца каталога логов (не от root):
+Ожидается Vector 0.57.0, active, ACL для пользователя vector и метрики. Если python_api.log ещё не существует, сначала запустить генератор от пользователя-владельца каталога логов (не от root):
 
 ```bash
-python3 client-b/generator/log_generator.py --mode standard --duration 60
+python3 client-b/generator/log_generator.py --service all --mode standard --duration 60
 ```
 
 В другом терминале:
 
 ```bash
-tail -n 3 /var/log/app/python.log
-sudo -u vector head -n 1 /var/log/app/python.log
+tail -n 3 /var/log/app/python_api.log
+sudo -u vector head -n 1 /var/log/app/python_api.log
 curl -fsS http://localhost:9598/metrics | grep 'vector_component_.*events_total' | head -n 20
 ```
 
@@ -87,11 +87,11 @@ up{job="vector"}
 Ожидается 1 для нужного instance. Затем при работающем генераторе проверить:
 
 ```promql
-vector_component_received_events_total{component_id="python_logs"}
+vector_component_received_events_total{component_id="python_api_source"}
 ```
 
 ```promql
-rate(vector_component_received_events_total{component_id="python_logs"}[1m])
+rate(vector_component_received_events_total{component_id="python_api_source"}[1m])
 ```
 
 Ожидается наличие серии и положительная скорость во время записи. Нулевое значение допустимо при отсутствии событий, а пустая серия не равна нулю: при необходимости проверить наличие метрики в `/metrics` и интервал сбора. Для первой демонстрации не требуется готовый дашборд.
@@ -117,7 +117,7 @@ CLIENT_B_IP=192.168.64.6 SERVER_A_IP=192.168.64.5 bash scripts/check_stand.sh
 - [ ] Обе ВМ запущены, имена и адреса соответствуют схеме.
 - [ ] Маршрут между ВМ есть, ping или HTTP проходит.
 - [ ] Vector 0.57.0 работает; ACL позволяют читать лог от имени vector.
-- [ ] Генератор пишет JSON в python.log.
+- [ ] Генератор пишет JSON в python_api.log.
 - [ ] С server-A получены метрики через curl на 9598.
 - [ ] Prometheus и Grafana запущены, 9090 и 3000 доступны.
 - [ ] В Prometheus Targets нужная цель UP.
@@ -132,29 +132,53 @@ CLIENT_B_IP=192.168.64.6 SERVER_A_IP=192.168.64.5 bash scripts/check_stand.sh
 Доступ к стенду осуществляется через ZeroTier и Coder.
 Каждый участник работает в отдельном Docker-контейнере.
 
-В контейнере отсутствует каталог /var/lib/vector,
-поэтому для запуска Vector создаются пользовательские каталоги.
+В контейнере можно проверить конфигурацию Vector без установки системной службы.
+Для этого создаются временные каталоги логов, состояния и конфигураций:
 
 ```bash
 mkdir -p ~/lab5-runtime/vector-data
 mkdir -p ~/lab5-runtime/logs
-touch ~/lab5-runtime/logs/python.log
+mkdir -p ~/lab5-runtime/conf.d
 
-sed -e "s|/var/lib/vector|$HOME/lab5-runtime/vector-data|g" \
-    -e "s|/var/log/app|$HOME/lab5-runtime/logs|g" \
-    client-b/vector/vector.yaml > ~/lab5-runtime/vector.yaml
+touch ~/lab5-runtime/logs/python_api.log ~/lab5-runtime/logs/python_gateway.log
+touch ~/lab5-runtime/logs/java_auth.log ~/lab5-runtime/logs/java_billing.log
+touch ~/lab5-runtime/logs/nginx_web.log ~/lab5-runtime/logs/nginx_proxy.log
+```
 
-vector validate ~/lab5-runtime/vector.yaml
-vector --config ~/lab5-runtime/vector.yaml
+Копирование конфигураций с заменой системных путей на пользовательские:
+
+```bash
+for file in client-b/vector/conf.d/*.yaml; do
+    name=$(basename "$file")
+    sed \\
+      -e "s|/var/lib/vector|$HOME/lab5-runtime/vector-data|g" \\
+      -e "s|/var/log/app|$HOME/lab5-runtime/logs|g" \\
+      "$file" > "$HOME/lab5-runtime/conf.d/$name"
+done
+```
+
+Проверка всех конфигурационных файлов:
+
+```bash
+vector validate --no-environment --config-dir ~/lab5-runtime/conf.d
+```
+
+Запуск Vector:
+
+```bash
+vector --config-dir ~/lab5-runtime/conf.d
 ```
 
 В другом терминале запустить генератор:
 
 ```bash
-python3 client-b/generator/log_generator.py \
-  --mode standard \
-  --log-dir ~/lab5-runtime/logs \
-  --duration 15
+python3 client-b/generator/log_generator.py \\
+  --service all \\
+  --python-mode standard \\
+  --java-mode standard \\
+  --nginx-mode standard \\
+  --duration 15 \\
+  --log-dir ~/lab5-runtime/logs
 ```
 
 Проверить метрики:
@@ -163,61 +187,4 @@ python3 client-b/generator/log_generator.py \
 curl -fsS http://localhost:9598/metrics
 ```
 
-Прямой доступ к Prometheus закрыт администратором.
-ICMP внутри контейнера ограничен.
-Grafana доступна через браузер.
-
-Вместо Explore используется редактор запросов панели
-дашборда Grafana с источником данных Prometheus.
-
-Запрос для проверки доступности источников:
-
-```promql
-up{job="vector-students"}
-```
-
-Запрос для проверки обработанных логов:
-
-```promql
-vector_component_received_events_total{component_id="python_logs"}
-```
-
-Свой источник можно определить по меткам student,
-workspace и host.
-
-Автоматическая проверка из Coder:
-
-```bash
-bash scripts/check_stand.sh --coder
-```
-
-Этот режим проверяет локальный экспортер Vector.
-Prometheus и Grafana проверяются отдельно через браузер.
-Код 0 означает успех автоматических проверок,
-а не всей удалённой инфраструктуры.
-
-## 8. Результаты тестирования от 04.12.2026
-
-Исполнитель: Chumakov Arseniy.
-
-| Проверка | Результат |
-|---|---|
-| Подключение через ZeroTier и Coder | OK |
-| Vector 0.57.0 | OK |
-| Python 3.12.3 | OK |
-| Генерация JSON-логов | 15 событий |
-| Получено Vector | 15 событий |
-| Обработано Blackhole | 15 событий |
-| Потери в данном тесте | 0 |
-| Экспортер метрик 9598 | OK |
-| Сбор метрик Prometheus | OK |
-| Отображение метрик Grafana | OK |
-| Значение up | 1 |
-| Прямой доступ к Prometheus | Ограничен администратором |
-| ICMP в контейнере | Operation not permitted |
-
-Цепочка Python - Vector - Prometheus - Grafana
-проверена на общем удалённом стенде.
-
-Проверка инструкции на двух чистых локальных ВМ
-Ubuntu 24.04, включая ACL, остаётся отдельной задачей.
+В выводе должны присутствовать метрики для источников `python_api_source`, `python_gateway_source`, `java_auth_source`, `java_billing_source`, `nginx_web_source`, `nginx_proxy_source`.

@@ -1,84 +1,51 @@
 # Генератор логов
 
-Генератор имитирует три сервиса: `python`, `java` и `nginx`. Каждый сервис
-пишет в отдельный файл в `/var/log/app`, а действия самого генератора и точное
-время переключений записываются в `/var/log/app/generator.log`.
+Генератор имитирует три сервиса, у каждого по два инстанса.
+Python и Java пишут логи в JSON, третий сервис (nginx) — обычным текстом.
 
-Поддерживаются четыре режима:
+Инстансы и файлы в `/var/log/app/`:
 
-- `standard` — одно событие в секунду;
-- `stress` — непрерывная запись без задержки;
-- `silent` — сервис временно не пишет события;
-- `errors` — чередование валидных `ERROR`/`CRITICAL`, битого JSON и строк
-  неожиданного текстового формата.
+| Сервис | Инстансы | Файлы | Формат |
+|--------|----------|-------|--------|
+| python | `api`, `gateway` | `python_api.log`, `python_gateway.log` | JSON |
+| java | `auth`, `billing` | `java_auth.log`, `java_billing.log` | JSON |
+| nginx | `web`, `proxy` | `nginx_web.log`, `nginx_proxy.log` | текст |
 
-## Обычный запуск
+Плюс `generator.log` — человекочитаемый журнал: что запускали, когда и в каком режиме.
 
-По умолчанию запускается только Python-сервис в режиме `standard` на 60 секунд:
+## Режимы работы
 
-```bash
-python3 client-b/generator/log_generator.py
-```
+- `standard` — один лог в секунду
+- `stress` — логи без задержки
+- `silent` — логи не пишутся
+- `errors` — чередуются валидные `ERROR`/`CRITICAL`, битые строки и `UNEXPECTED_FORMAT`
 
-Запуск всех сервисов с разными режимами:
-
-```bash
-python3 client-b/generator/log_generator.py \
-  --service all \
-  --python-mode standard \
-  --java-mode silent \
-  --nginx-mode errors \
-  --duration 60
-```
-
-Режим можно поменять во время работы. Формат значения `--change`:
-`SERVICE:SECOND:MODE`.
+Запуск из корня проекта:
 
 ```bash
-python3 client-b/generator/log_generator.py \
-  --service all \
-  --change python:15:stress \
-  --change java:20:standard \
-  --change nginx:30:errors \
-  --duration 45
+python3 client-b/generator/log_generator.py --mode standard
 ```
 
-Дополнительные параметры:
-
-- `--rate N` — общая заданная скорость для активных сервисов;
-- `--max-events N` — максимальное число событий каждого сервиса;
-- `--max-file-mib N` — ограничение размера каждого файла, по умолчанию 256 МиБ;
-- `--log-dir PATH` — каталог логов, по умолчанию `/var/log/app`.
+По умолчанию запускается только `python` (оба инстанса). Можно выбрать сервис через `--service python|java|nginx|all`, задать режим отдельно для каждого через `--python-mode`, `--java-mode`, `--nginx-mode` и переключить режим на лету через `--change`, например `--change java:5:stress`.
 
 ## Демо-сценарий
 
-Готовый сценарий запускает все три сервиса одновременно и автоматически
-проходит три этапа:
-
-1. `python=standard`, `java=silent`, `nginx=stress`;
-2. `python=silent`, `java=errors`, `nginx=standard`;
-3. `python=stress`, `java=standard`, `nginx=errors`.
-
-`--duration` задаёт длительность каждого этапа, а не всего сценария:
+Готовый сценарий прогоняет все 3 сервиса (6 инстансов) через 3 этапа (`standard`, `silent`, `stress`, `errors`). Флаг `--duration` задаёт длительность каждого этапа:
 
 ```bash
-python3 client-b/generator/log_generator.py \
-  --scenario demo \
-  --duration 15
+python3 client-b/generator/log_generator.py --scenario demo --duration 15
 ```
 
-Во время демонстрации появляются файлы `python.log`, `java.log`, `nginx.log`
-и `generator.log`. Ограничение `--max-events` можно использовать для короткой
-тестовой проверки, не создавая большой объём данных.
+## Пример текстового лога nginx
+
+```text
+2026-12-05 12:00:00 INFO [nginx-service:web] Request processed successfully method=GET status=200 latency=12.34ms request_id=...
+```
+
+Ограничение размера каждого файла по умолчанию — 256 МиБ (меняется через `--max-file-mib`).
 
 ## Тесты
-
-Из корня репозитория:
 
 ```bash
 python3 -m unittest discover -s client-b/generator -v
 ```
-
-Тесты проверяют четыре режима, три параллельных сервиса, переключение режимов,
-demo-сценарий, неожиданные форматы, ограничение размера файлов и обработку
-неправильных параметров.
