@@ -7,6 +7,9 @@
 - `client-B` (`10.0.0.6`): Python-скрипт пишет JSON-логи в `/var/log/app/`, Vector `0.57.0` читает их с настроенными правами и ACL, сбрасывает в `blackhole` и отдаёт свои внутренние метрики на `:9598/metrics`.
 - `server-A` (`10.0.0.5`): Docker Compose с Prometheus (`:9090`), который забирает метрики с `client-B:9598`, и Grafana (`:3000`) с подключённым Prometheus и общим дашбордом.
 
+Для исключения необходимости разворачивать виртуальные машины на своем ПК предусмотрен облачный стенд. С руководством по работе с ним можно озакомится по ссылке:
+[Руководство по работе со стендом Coder](docs/coder-stand.md)
+
 ## Договорённости
 
 Чтобы конфиги из репозитория одинаково работали у всех:
@@ -50,8 +53,8 @@ docker compose up -d
 1. Бери свободную задачу в Issues/Projects, ставь себя в `Assignees` и переводи карточку в `In Progress`.
 2. Создавай отдельную ветку от свежего `main` (либо прямо в Issue справа в блоке `Development` → `Create a branch` — тогда ветка привяжется к задаче автоматически, либо вручную):
    ```bash
-   git checkout main
-   git pull origin main
+   git checkout master
+   git pull origin master
    git checkout -b feature/002-vector-install
    ```
 3. Делай коммит, пуш и открывай Pull Request в `main` с `Closes #N` в описании — после мержа карточка закроется сама.

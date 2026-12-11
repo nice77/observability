@@ -1,13 +1,6 @@
 #!/usr/bin/env bash
-# Установка Vector 0.57.0 на client-B (Ubuntu 24.04, amd64 / arm64)
-# и настройка прав на /var/log/app без запуска Vector от root.
-#
-# Запуск из корня репозитория:
-#   sudo ./client-b/vector/install.sh
-#
-# Пользователь, от имени которого будет работать генератор логов,
-# берётся из SUDO_USER. Его можно указать явно:
-#   sudo APP_USER=student ./client-b/vector/install.sh
+# Установка Vector 0.57.0 на client-B (Ubuntu 24.04, amd64 / arm64).
+# Vector читает конфигурации из /etc/vector/conf.d.
 
 set -euo pipefail
 
@@ -20,12 +13,12 @@ if [[ $EUID -ne 0 ]]; then
     exit 1
 fi
 
-# 1. Определяем архитектуру (VirtualBox -> amd64, UTM на Mac M1/M2 -> arm64)
+# 1. Определяем архитектуру
 ARCH="$(dpkg --print-architecture)"
 case "$ARCH" in
     amd64|arm64) ;;
     *)
-        echo "Архитектура $ARCH не поддерживается (нужна amd64 или arm64)" >&2
+        echo "Архитектура $ARCH не поддерживается" >&2
         exit 1
         ;;
 esac
@@ -33,11 +26,11 @@ esac
 DEB="vector_${VECTOR_VERSION}-1_${ARCH}.deb"
 SUMS="vector-${VECTOR_VERSION}-SHA256SUMS"
 
-echo "==> Ставлю зависимости (curl, acl)"
+echo "==> Ставлю зависимости"
 apt-get update -q
 apt-get install -y -q curl ca-certificates acl
 
-# 2. Скачиваем пакет нужной версии с GitHub Releases и проверяем контрольную сумму
+# 2. Скачиваем и проверяем пакет
 TMP_DIR="$(mktemp -d)"
 chmod 755 "$TMP_DIR"
 trap 'rm -rf "$TMP_DIR"' EXIT
@@ -49,12 +42,9 @@ curl -fsSL -o "$TMP_DIR/$SUMS" "$BASE_URL/$SUMS"
 echo "==> Проверяю SHA256"
 (cd "$TMP_DIR" && grep " ${DEB}\$" "$SUMS" | sha256sum -c -)
 
-# 3. Ставим пакет. Он сам создаёт системного пользователя vector,
-#    каталог /var/lib/vector и systemd-юнит с User=vector.
+# 3. Устанавливаем Vector
 echo "==> Устанавливаю Vector $VECTOR_VERSION"
 apt-get install -y -q --allow-downgrades "$TMP_DIR/$DEB"
-
-# Чтобы apt upgrade случайно не обновил версию
 apt-mark hold vector >/dev/null
 
 INSTALLED="$(vector --version | awk '{print $2}')"
@@ -62,6 +52,7 @@ if [[ "$INSTALLED" != "$VECTOR_VERSION" ]]; then
     echo "Ожидалась версия $VECTOR_VERSION, установлена $INSTALLED" >&2
     exit 1
 fi
+
 echo "==> $(vector --version)"
 
 if ! id vector >/dev/null 2>&1; then
@@ -69,19 +60,39 @@ if ! id vector >/dev/null 2>&1; then
     exit 1
 fi
 
-# 4. Каталог логов и ACL
+# 4. Настраиваем права на файлы логов
 "$SCRIPT_DIR/setup-acl.sh"
 
-# 5. Конфиг. С версии 0.56 пакет больше не кладёт /etc/vector/vector.yaml,
-#    без него сервис не стартует.
-echo "==> Копирую конфиг в /etc/vector/vector.yaml"
-install -d -m 0755 /etc/vector
-install -m 0644 -o root -g root "$SCRIPT_DIR/vector.yaml" /etc/vector/vector.yaml
+# 5. Копируем все конфигурационные файлы
+echo "==> Копирую конфигурации в /etc/vector/conf.d"
 
-echo "==> Проверяю конфиг от имени vector"
-sudo -u vector vector validate --no-environment /etc/vector/vector.yaml
+if [[ ! -d "$SCRIPT_DIR/conf.d" ]]; then
+    echo "Не найдена папка $SCRIPT_DIR/conf.d" >&2
+    exit 1
+fi
 
-# 6. Запуск сервиса
+install -d -m 0755 /etc/vector/conf.d
+cp -a "$SCRIPT_DIR/conf.d/." /etc/vector/conf.d/
+chown -R root:root /etc/vector/conf.d
+chmod 0644 /etc/vector/conf.d/*.yaml
+
+# 6. Проверяем объединённую конфигурацию
+echo "==> Проверяю конфигурацию"
+sudo -u vector vector validate --no-environment --config-dir /etc/vector/conf.d
+
+# 7. Настраиваем systemd для запуска через --config-dir
+VECTOR_BIN="$(command -v vector)"
+
+echo "==> Настраиваю systemd"
+install -d -m 0755 /etc/systemd/system/vector.service.d
+
+cat > /etc/systemd/system/vector.service.d/override.conf <<UNIT
+[Service]
+ExecStart=
+ExecStart=${VECTOR_BIN} --config-dir /etc/vector/conf.d
+UNIT
+
+# 8. Запускаем Vector
 systemctl daemon-reload
 systemctl enable vector >/dev/null
 systemctl restart vector

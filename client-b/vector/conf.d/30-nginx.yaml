@@ -1,0 +1,12 @@
+sources:
+  nginx_logs:
+    type: file
+    include:
+      - /var/log/app/nginx.log
+    read_from: beginning
+
+sinks:
+  discard_nginx:
+    type: blackhole
+    inputs:
+      - nginx_logs
