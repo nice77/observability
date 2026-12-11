@@ -1,0 +1,6 @@
+[Unit]
+Description=Rotate application logs
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/logrotate -s /var/lib/logrotate-app.status /etc/logrotate-app.conf

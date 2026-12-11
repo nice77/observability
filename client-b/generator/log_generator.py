@@ -197,6 +197,7 @@ def run_instance(
 
                     line_size = len(line.encode("utf-8"))
 
+                    file_size = app_log.stat().st_size
                     if file_size + line_size > max_size:
                         reason = "достигнут максимальный размер файла"
                         break
