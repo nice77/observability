@@ -1,0 +1,12 @@
+apiVersion: 1
+
+providers:
+  - name: Vector Monitoring
+    orgId: 1
+    folder: Vector
+    type: file
+    disableDeletion: false
+    editable: true
+    updateIntervalSeconds: 10
+    options:
+      path: /var/lib/grafana/dashboards/vector-monitoring.json
