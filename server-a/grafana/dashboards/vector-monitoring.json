@@ -8,7 +8,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "5s",
   "editable": true,
   "time": {
@@ -16,7 +16,71 @@
     "to": "now"
   },
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Источник данных",
+        "type": "datasource",
+        "query": "prometheus",
+        "refresh": 1
+      },
+      {
+        "name": "target",
+        "label": "Экспортёр Vector",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(up{job=~\"vector|vector-students\"}, instance)",
+        "refresh": 1,
+        "multi": false,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "service",
+        "label": "Сервис",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_kind=\"source\",component_type=\"file\"}, component_id)",
+        "regex": "/^([^_]+)_.+_source$/",
+        "sort": 1,
+        "refresh": 2,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": []
+      },
+      {
+        "name": "instance",
+        "label": "Инстанс",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_kind=\"source\",component_type=\"file\",component_id=~\"${service:regex}_.+_source\"}, component_id)",
+        "regex": "/^(.+)_source$/",
+        "sort": 1,
+        "refresh": 2,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": []
+      }
+    ]
   },
   "panels": [
     {
@@ -38,7 +102,7 @@
       "title": "Доступность Vector",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -101,9 +165,9 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "up{job=~\"vector|vector-students\"}",
+          "expr": "up{job=~\"vector|vector-students\",instance=~\"${target}\"}",
           "legendFormat": "{{instance}}"
         }
       ]
@@ -114,7 +178,7 @@
       "title": "Vector Uptime",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 6,
@@ -157,9 +221,9 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "vector_uptime_seconds{job=~\"vector|vector-students\"} and on (job, instance) (up{job=~\"vector|vector-students\"} == 1)",
+          "expr": "vector_uptime_seconds{job=~\"vector|vector-students\",instance=~\"${target}\"} and on (job, instance) (up{job=~\"vector|vector-students\",instance=~\"${target}\"} == 1)",
           "legendFormat": "{{instance}}"
         }
       ]
@@ -170,7 +234,7 @@
       "title": "Статус инстансов (ACTIVE / SILENT за 30s)",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -235,17 +299,17 @@
           "fields": "",
           "values": false
         },
-        "textMode": "auto"
+        "textMode": "value_and_name"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "increase(vector_component_received_events_total{job=~\"vector|vector-students\",component_type=\"file\",component_id=~\"(python|java|nginx)_.+_source\"}[30s])",
-          "legendFormat": "{{component_id}}"
+          "expr": "increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s])\nor on (job, instance, component_id)\n(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"} == 0)",
+          "legendFormat": "{{component_id}} · {{instance}}"
         }
       ]
     },
@@ -265,10 +329,10 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Входящий поток (file sources, events/s)",
+      "title": "Входящий поток по этапам (events/s)",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -317,20 +381,20 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "sum by (component_id) (rate(vector_component_received_events_total{job=~\"vector|vector-students\",component_type=\"file\",component_id=~\"(python|java|nginx)_.+_source\"}[$__rate_interval]))",
-          "legendFormat": "{{component_id}}"
+          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$__rate_interval])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_(source|transform|sink)\"\n)",
+          "legendFormat": "{{stream}} · {{component_kind}} · {{instance}}"
         }
       ]
     },
     {
       "id": 7,
       "type": "timeseries",
-      "title": "Исходящий поток (blackhole sinks, events/s)",
+      "title": "Исходящий поток по этапам (events/s)",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -379,10 +443,10 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "sum by (component_id) (rate(vector_component_sent_events_total{job=~\"vector|vector-students\",component_type=\"blackhole\",component_id=~\"(python|java|nginx)_.+_sink\"}[$__rate_interval]))",
-          "legendFormat": "{{component_id}}"
+          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$__rate_interval])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_(source|transform|sink)\"\n)",
+          "legendFormat": "{{stream}} · {{component_kind}} · {{instance}}"
         }
       ]
     },
@@ -405,7 +469,7 @@
       "title": "Ошибки по компонентам (errors/s)",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -445,17 +509,17 @@
           "fields": "",
           "values": false
         },
-        "textMode": "auto"
+        "textMode": "value_and_name"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "sum by (component_id) (rate(vector_component_errors_total{job=~\"vector|vector-students\"}[30s]))",
-          "legendFormat": "{{component_id}}"
+          "expr": "sum by (job, instance, student, workspace, component_id, component_kind) (\n  rate(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[30s])\n)",
+          "legendFormat": "{{component_id}} · {{instance}}"
         }
       ]
     },
@@ -465,7 +529,7 @@
       "title": "Отброшенные события по компонентам (discarded/s)",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -505,17 +569,17 @@
           "fields": "",
           "values": false
         },
-        "textMode": "auto"
+        "textMode": "value_and_name"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "sum by (component_id) (rate(vector_component_discarded_events_total{job=~\"vector|vector-students\",intentional=\"false\"}[30s]))",
-          "legendFormat": "{{component_id}}"
+          "expr": "sum by (job, instance, student, workspace, component_id, component_kind) (\n  rate(vector_component_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\",intentional=\"false\"}[30s])\n)",
+          "legendFormat": "{{component_id}} · {{instance}}"
         }
       ]
     },
@@ -538,7 +602,7 @@
       "title": "Отставание обработки по инстансам (received - sent)",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -587,10 +651,10 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "sum by (stream) (label_replace(rate(vector_component_received_events_total{job=~\"vector|vector-students\",component_type=\"file\",component_id=~\"(python|java|nginx)_.+_source\"}[$__rate_interval]), \"stream\", \"$1\", \"component_id\", \"(.+)_source\")) - sum by (stream) (label_replace(rate(vector_component_sent_events_total{job=~\"vector|vector-students\",component_type=\"blackhole\",component_id=~\"(python|java|nginx)_.+_sink\"}[$__rate_interval]), \"stream\", \"$1\", \"component_id\", \"(.+)_sink\"))",
-          "legendFormat": "{{stream}}"
+          "expr": "sum by (job, instance, student, workspace, stream) (\n  label_replace(\n    rate(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[$__rate_interval]),\n    \"stream\", \"$1\", \"component_id\", \"(.+)_source\"\n  )\n)\n-\nsum by (job, instance, student, workspace, stream) (\n  label_replace(\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_sink\",component_kind=\"sink\",component_type=\"blackhole\"}[$__rate_interval]),\n    \"stream\", \"$1\", \"component_id\", \"(.+)_sink\"\n  )\n)",
+          "legendFormat": "{{stream}} · {{instance}}"
         }
       ]
     },
@@ -600,7 +664,7 @@
       "title": "События в буферах (vector_buffer_size_events)",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -649,10 +713,10 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "vector_buffer_size_events{job=~\"vector|vector-students\",component_type=\"blackhole\",buffer_id=~\"(python|java|nginx)_.+_sink\"}",
-          "legendFormat": "{{buffer_id}}"
+          "expr": "vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${target}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}",
+          "legendFormat": "{{buffer_id}} · {{instance}}"
         }
       ]
     },
@@ -662,7 +726,7 @@
       "title": "Размер буферов (байт)",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -711,10 +775,10 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "vector_buffer_size_bytes{job=~\"vector|vector-students\",component_type=\"blackhole\",buffer_id=~\"(python|java|nginx)_.+_sink\"}",
-          "legendFormat": "{{buffer_id}}"
+          "expr": "vector_buffer_size_bytes{job=~\"vector|vector-students\",instance=~\"${target}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}",
+          "legendFormat": "{{buffer_id}} · {{instance}}"
         }
       ]
     },
@@ -724,7 +788,7 @@
       "title": "Отброшено буферами",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -773,10 +837,10 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "sum by (buffer_id) (vector_buffer_discarded_events_total{job=~\"vector|vector-students\",component_type=\"blackhole\",buffer_id=~\"(python|java|nginx)_.+_sink\"}) or 0 * sum by (buffer_id) (vector_buffer_size_events{job=~\"vector|vector-students\",component_type=\"blackhole\",buffer_id=~\"(python|java|nginx)_.+_sink\"})",
-          "legendFormat": "{{buffer_id}}"
+          "expr": "sum by (job, instance, student, workspace, buffer_id) (\n  vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n)\nor\n0 * sum by (job, instance, student, workspace, buffer_id) (\n  vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${target}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n)",
+          "legendFormat": "{{buffer_id}} · {{instance}}"
         }
       ]
     }
