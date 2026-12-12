@@ -3,7 +3,7 @@
   "kind": "Dashboard",
   "metadata": {
     "name": "st5x96n",
-    "generation": 8,
+    "generation": 9,
     "creationTimestamp": "2026-12-11T20:15:27Z",
     "labels": {},
     "annotations": {}
@@ -241,7 +241,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "sum by (service) (\r\n  label_replace(\r\n    rate(vector_component_discarded_events_total{intentional=\"false\"}[30s]),\r\n    \"service\", \"$1\", \"component_id\", \"([a-z]+)_.+\"\r\n  )\r\n)",
+                        "expr": "sum by (service) (\r\n  label_replace(\r\n    rate(vector_component_errors_total[30s]),\r\n    \"service\", \"$1\", \"component_id\", \"([a-z]+)_.+\"\r\n  )\r\n)",
                         "instant": false,
                         "legendFormat": "{{component_id}}",
                         "range": true
@@ -370,7 +370,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "sum by (service) (\r\n  label_replace(\r\n    rate(vector_component_discarded_events_total[30s]),\r\n    \"service\", \"$1\", \"component_id\", \"([a-z]+)_.+\"\r\n  )\r\n)",
+                        "expr": "sum by (service) (\r\n  label_replace(\r\n    rate(vector_component_discarded_events_total{intentional=\"false\"}[30s]),\r\n    \"service\", \"$1\", \"component_id\", \"([a-z]+)_.+\"\r\n  )\r\n)",
                         "instant": false,
                         "legendFormat": "{{component_id}}",
                         "range": true
