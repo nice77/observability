@@ -88,10 +88,17 @@ VECTOR_BIN="$(command -v vector)"
 echo "==> Настраиваю systemd"
 install -d -m 0755 /etc/systemd/system/vector.service.d
 
+# В пакете нет /etc/vector/vector.yaml, поэтому штатные ExecStartPre/ExecReload
+# (vector validate без аргументов) падают с кодом 78 — переопределяем и их.
 cat > /etc/systemd/system/vector.service.d/override.conf <<UNIT
 [Service]
+ExecStartPre=
+ExecStartPre=${VECTOR_BIN} validate --no-environment --config-dir /etc/vector/conf.d
 ExecStart=
 ExecStart=${VECTOR_BIN} --config-dir /etc/vector/conf.d
+ExecReload=
+ExecReload=${VECTOR_BIN} validate --no-environment --config-dir /etc/vector/conf.d
+ExecReload=/bin/kill -HUP \$MAINPID
 UNIT
 
 # 8. Второй экземпляр vector-c (client-c)
