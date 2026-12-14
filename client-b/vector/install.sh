@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Установка Vector 0.57.0 на client-B (Ubuntu 24.04, amd64 / arm64).
-# Vector читает конфигурации из /etc/vector/conf.d.
+# Поднимает два независимых экземпляра:
+#   vector   (client-b) — конфиги /etc/vector/conf.d,   логи /var/log/app/,   метрики :9598
+#   vector-c (client-c) — конфиги /etc/vector-c/conf.d, логи /var/log/app-c/, метрики :9599
 
 set -euo pipefail
 
@@ -92,7 +94,20 @@ ExecStart=
 ExecStart=${VECTOR_BIN} --config-dir /etc/vector/conf.d
 UNIT
 
-# 8. Запускаем Vector
+# 8. Второй экземпляр vector-c (client-c)
+echo "==> Собираю конфигурацию vector-c в /etc/vector-c/conf.d"
+"$SCRIPT_DIR/render-vector-c.sh" "$SCRIPT_DIR/conf.d" /etc/vector-c/conf.d
+chown -R root:root /etc/vector-c
+
+echo "==> Проверяю конфигурацию vector-c"
+sudo -u vector vector validate --no-environment --config-dir /etc/vector-c/conf.d
+
+echo "==> Устанавливаю vector-c.service"
+sed "s|/usr/bin/vector|${VECTOR_BIN}|g" "$SCRIPT_DIR/vector-c.service" \
+    > /etc/systemd/system/vector-c.service
+chmod 0644 /etc/systemd/system/vector-c.service
+
+# 9. Запускаем Vector
 # Настраиваем ротацию логов
 echo "==> Настраиваю logrotate"
 install -m 0644 "$SCRIPT_DIR/logrotate-app" /etc/logrotate-app.conf
@@ -101,11 +116,11 @@ install -m 0644 "$SCRIPT_DIR/logrotate-app.service" /etc/systemd/system/
 install -m 0644 "$SCRIPT_DIR/logrotate-app.timer" /etc/systemd/system/
 
 systemctl daemon-reload
-systemctl enable vector >/dev/null
-systemctl restart vector
+systemctl enable vector vector-c >/dev/null
+systemctl restart vector vector-c
 systemctl enable --now logrotate-app.timer
 sleep 3
-systemctl --no-pager --lines=0 status vector
+systemctl --no-pager --lines=0 status vector vector-c
 
 echo
 echo "Готово. Проверка: sudo ./client-b/vector/check.sh"
