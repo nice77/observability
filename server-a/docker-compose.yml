@@ -10,6 +10,8 @@ services:
       - prometheus_data:/prometheus
     extra_hosts:
       - "client-b:${CLIENT_B_IP:-10.0.0.6}"
+      # client-c — второй экземпляр Vector (vector-c) на той же ВМ client-B
+      - "client-c:${CLIENT_C_IP:-10.0.0.6}"
     networks:
       - monitoring
 

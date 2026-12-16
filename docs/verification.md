@@ -28,10 +28,11 @@ chmod +x client-b/vector/*.sh
 sudo ./client-b/vector/install.sh
 sudo ./client-b/vector/check.sh
 vector --version
-systemctl is-active vector
-getfacl /var/log/app
-ss -lnt | grep ':9598'
+systemctl is-active vector vector-c
+getfacl /var/log/app /var/log/app-c
+ss -lnt | grep -E ':959[89]'
 curl -fsS http://127.0.0.1:9598/metrics | head -n 15
+curl -fsS http://127.0.0.1:9599/metrics | head -n 15
 ```
 
 Ожидается Vector 0.57.0, active, ACL для пользователя vector и метрики. Генератор пишет шесть файлов: `python_api.log`, `python_gateway.log`, `java_auth.log`, `java_billing.log`, `nginx_web.log`, `nginx_proxy.log`; Python и Java — JSON, Nginx — текст. Если файлов ещё нет, сначала запустить генератор от пользователя-владельца каталога логов (не от root):
@@ -48,13 +49,14 @@ sudo -u vector head -n 1 /var/log/app/python_api.log
 curl -fsS http://localhost:9598/metrics | grep 'vector_component_.*events_total' | head -n 20
 ```
 
-При включённом UFW разрешить TCP 9598 только от server-A: `sudo ufw allow from 10.0.0.5 to any port 9598 proto tcp`. Для другого IP заменить адрес. Не отключать firewall целиком.
+При включённом UFW разрешить TCP 9598 и 9599 только от server-A: `sudo ufw allow from 10.0.0.5 to any port 9598,9599 proto tcp`. Для другого IP заменить адрес. Не отключать firewall целиком.
 
 ## 3. server-A: доступность экспортера и Docker Compose
 
 ```bash
 ping -c 4 10.0.0.6
 curl -fsS --connect-timeout 3 --max-time 8 http://10.0.0.6:9598/metrics | head -n 15
+curl -fsS --connect-timeout 3 --max-time 8 http://10.0.0.6:9599/metrics | head -n 15
 ```
 
 Ожидаются строки с метриками Vector. Если ping проходит, но HTTP нет, проверить на client-B службу Vector, прослушивание `0.0.0.0:9598` и firewall.

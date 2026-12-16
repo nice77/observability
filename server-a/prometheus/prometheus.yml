@@ -3,6 +3,9 @@ global:
   evaluation_interval: 5s
 
 scrape_configs:
+  # Два независимых экземпляра Vector на одной ВМ client-B.
+  # Различаются меткой instance: client-b:9598 и client-c:9599.
   - job_name: "vector"
     static_configs:
       - targets: ["client-b:9598"]
+      - targets: ["client-c:9599"]

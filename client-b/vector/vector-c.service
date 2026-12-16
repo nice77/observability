@@ -1,0 +1,22 @@
+[Unit]
+Description=Vector (client-c, второй экземпляр)
+Documentation=https://vector.dev
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=vector
+Group=vector
+# systemd сам создаёт /var/lib/vector-c с владельцем vector (data_dir второго экземпляра)
+StateDirectory=vector-c
+ExecStartPre=/usr/bin/vector validate --no-environment --config-dir /etc/vector-c/conf.d
+ExecStart=/usr/bin/vector --config-dir /etc/vector-c/conf.d
+ExecReload=/usr/bin/vector validate --no-environment --config-dir /etc/vector-c/conf.d
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+EnvironmentFile=-/etc/default/vector-c
+StartLimitInterval=10
+StartLimitBurst=5
+
+[Install]
+WantedBy=multi-user.target

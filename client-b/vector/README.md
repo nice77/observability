@@ -9,6 +9,8 @@ Vector читает логи трёх сервисов — Python, Java и NGINX
 | `install.sh` | Устанавливает Vector 0.57.0, копирует конфигурации, настраивает systemd и запускает сервис |
 | `setup-acl.sh` | Создаёт каталог логов и предоставляет пользователю `vector` доступ на чтение |
 | `check.sh` | Проверяет версию, конфигурацию, права, сервис и метрики |
+| `vector-c.service` | systemd-юнит второго экземпляра Vector (client-c) |
+| `render-vector-c.sh` | Собирает `/etc/vector-c/conf.d` из `conf.d` с путями и портом client-c |
 | `conf.d/00-metrics.yaml` | Источник внутренних метрик и Prometheus Exporter |
 | `conf.d/10-python.yaml` | Обработка python_api и python_gateway |
 | `conf.d/20-java.yaml` | Обработка java_auth и java_billing |
@@ -55,6 +57,41 @@ vector --config-dir /etc/vector/conf.d
 ```bash
 vector validate --no-environment --config-dir client-b/vector/conf.d
 ```
+
+## Второй экземпляр vector-c (client-c)
+
+На client-B работают два независимых сервиса Vector. Это позволяет проверять падение одного экспортера отдельно от второго.
+
+| | `vector` (client-b) | `vector-c` (client-c) |
+|---|---|---|
+| systemd-юнит | `vector.service` + `override.conf` | `vector-c.service` |
+| Конфигурация | `/etc/vector/conf.d` | `/etc/vector-c/conf.d` |
+| data_dir | `/var/lib/vector` | `/var/lib/vector-c` |
+| Логи | `/var/log/app/` | `/var/log/app-c/` |
+| Метрики | `:9598` | `:9599` |
+| Target в Prometheus | `client-b:9598` | `client-c:9599` |
+
+Отдельных YAML-файлов для client-c в репозитории нет. `install.sh` вызывает `render-vector-c.sh`, который копирует файлы из `conf.d/` и меняет в них только каталог логов, `data_dir` и порт экспортера. Если поменять `conf.d/`, оба экземпляра получат одинаковые изменения после повторного запуска `install.sh`.
+
+Каталог `/var/lib/vector-c` создаёт systemd (`StateDirectory=vector-c`) с владельцем `vector`. Права на `/var/log/app-c/` выдаёт `setup-acl.sh` — по умолчанию он настраивает оба каталога.
+
+Логи для client-c пишет тот же генератор с параметром `--log-dir`:
+
+```bash
+python3 client-b/generator/log_generator.py --service all --mode standard --log-dir /var/log/app-c --duration 60
+```
+
+Проверка:
+
+```bash
+systemctl is-active vector vector-c
+curl -fsS http://localhost:9598/metrics | head -n 5
+curl -fsS http://localhost:9599/metrics | head -n 5
+```
+
+В Prometheus на server-A на странице `/targets` у job `vector` должно быть два target в состоянии `UP`: `client-b:9598` и `client-c:9599`. Если остановить один сервис (`sudo systemctl stop vector-c`), `DOWN` станет только его target.
+
+Метка `host`, которую добавляет сам Vector, у обоих экземпляров одинаковая (это одна ВМ), поэтому различать их нужно по метке `instance`.
 
 ## Генерация логов
 
@@ -117,14 +154,15 @@ Vector работает от системного пользователя `vect
 - Если в журнале есть `Permission denied`, повторно выполни `sudo ./client-b/vector/setup-acl.sh`, затем перезапусти Vector.
 - Если сервис не запускается, проверь конфигурацию командой `vector validate --no-environment --config-dir /etc/vector/conf.d`.
 - Если метрики недоступны, проверь состояние службы `systemctl status vector` и доступность порта `9598`.
-- Если с server-A метрики не открываются, проверь сетевой доступ к порту `9598` на client-B.
+- Если с server-A метрики не открываются, проверь сетевой доступ к портам `9598` и `9599` на client-B.
+- Если не запускается `vector-c`, смотри `journalctl -u vector-c -n 50 --no-pager` и проверь `/etc/vector-c/conf.d` командой `vector validate --no-environment --config-dir /etc/vector-c/conf.d`.
 
 ## Ротация логов
 
 При выполнении install.sh устанавливается logrotate и включается
 таймер logrotate-app.timer.
 
-Файлы /var/log/app/*.log ротируются при размере от 32 МиБ.
+Файлы /var/log/app/*.log и /var/log/app-c/*.log ротируются при размере от 32 МиБ.
 Хранятся три сжатых архива каждого файла. Проверка повторяется
 через 10 секунд после завершения предыдущей.
 
