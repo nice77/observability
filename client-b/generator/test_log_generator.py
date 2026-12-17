@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import subprocess
 import sys
@@ -6,7 +7,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from log_generator import INSTANCES, build_log_line, build_log_record, build_text_line
+from log_generator import (
+    INSTANCES,
+    MAX_MESSAGE_SIZE,
+    build_log_line,
+    build_log_record,
+    build_text_line,
+    find_instance,
+)
 
 
 SCRIPT = Path(__file__).with_name("log_generator.py")
@@ -245,6 +253,16 @@ class TestLogGenerator(unittest.TestCase):
             ["--rate", "-10"],
             ["--max-events", "0"],
             ["--max-file-mib", "0"],
+            ["--instance", "unknown"],
+            ["--instance", "gateway", "--service", "java"],
+            ["--instance", "gateway", "--service", "all"],
+            ["--instance", "gateway", "--java-mode", "stress"],
+            ["--instance", "gateway", "--change", "python_api:1:stress"],
+            ["--scenario", "demo", "--instance", "gateway"],
+            ["--change", "unknown:1:stress"],
+            ["--message-size", "0"],
+            ["--message-size", str(MAX_MESSAGE_SIZE + 1)],
+            ["--mode", "silent", "--message-size", "500"],
         ]
 
         for args in arguments:
@@ -255,6 +273,137 @@ class TestLogGenerator(unittest.TestCase):
                     timeout=10,
                 )
                 self.assertEqual(result.returncode, 2)
+
+    def test_find_instance(self):
+        self.assertEqual(find_instance("gateway"), ("python", "gateway"))
+        self.assertEqual(find_instance("python_gateway"), ("python", "gateway"))
+        self.assertEqual(find_instance("nginx_proxy"), ("nginx", "proxy"))
+        self.assertIsNone(find_instance("python"))
+        self.assertIsNone(find_instance("java_gateway"))
+
+    def test_message_size(self):
+        for service in INSTANCES:
+            instance = INSTANCES[service][0]
+            with self.subTest(service=service):
+                line = build_log_line("standard", 0, service, instance, 1000)
+                self.assertEqual(len(line.encode("utf-8")), 1000)
+
+                if service == "nginx":
+                    self.assertIsNotNone(NGINX_REGEX.match(line))
+                    self.assertIn(" payload=x", line)
+                else:
+                    self.assertTrue(json.loads(line)["payload"])
+
+        short = build_log_line("standard", 0, "python", "api", 10)
+        self.assertNotIn("payload", short)
+        self.assertGreater(len(short), 10)
+
+        malformed = build_log_line("errors", 1, "python", "api", 1000)
+        with self.assertRaises(json.JSONDecodeError):
+            json.loads(malformed)
+
+    def test_single_instance_stress(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log_dir = Path(directory) / "app-c"
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--instance", "gateway",
+                    "--mode", "stress",
+                    "--message-size", "1000",
+                    "--duration", "5",
+                    "--max-events", "5",
+                    "--log-dir", str(log_dir),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+                timeout=10,
+            )
+
+            lines = (log_dir / "python_gateway.log").read_text(
+                encoding="utf-8"
+            ).splitlines()
+            self.assertEqual(len(lines), 5)
+            for line in lines:
+                self.assertEqual(len(line.encode("utf-8")), 1000)
+                event = json.loads(line)
+                self.assertEqual(event["instance"], "gateway")
+                self.assertEqual(event["mode"], "stress")
+
+            log_files = sorted(
+                path.name for path in log_dir.iterdir() if path.name != "generator.log"
+            )
+            self.assertEqual(log_files, ["python_gateway.log"])
+
+            self.assertIn("Параметры запуска:", result.stdout)
+            self.assertIn("инстансы: python_gateway (stress)", result.stdout)
+            self.assertIn("размер сообщения: 1000 байт", result.stdout)
+            self.assertIn(f"каталог логов: {log_dir}", result.stdout)
+
+            journal = (log_dir / "generator.log").read_text(encoding="utf-8")
+            self.assertIn("Запуск python-gateway", journal)
+            self.assertNotIn("python-api", journal)
+
+    def test_single_instance_silent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--instance", "nginx_proxy",
+                    "--mode", "silent",
+                    "--duration", "1",
+                    "--log-dir", directory,
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+                timeout=10,
+            )
+
+            root = Path(directory)
+            self.assertEqual((root / "nginx_proxy.log").stat().st_size, 0)
+            self.assertFalse((root / "nginx_web.log").exists())
+            self.assertIn("инстансы: nginx_proxy (silent)", result.stdout)
+
+    def test_instance_change_while_others_run(self):
+        with tempfile.TemporaryDirectory() as directory:
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--service", "all",
+                    "--mode", "standard",
+                    "--change", "python_gateway:0:silent",
+                    "--duration", "2",
+                    "--max-events", "2",
+                    "--rate", "10",
+                    "--log-dir", directory,
+                ],
+                check=True,
+                capture_output=True,
+                timeout=10,
+            )
+
+            root = Path(directory)
+            for service, instances in INSTANCES.items():
+                for instance in instances:
+                    with self.subTest(instance=f"{service}_{instance}"):
+                        lines = (root / f"{service}_{instance}.log").read_text(
+                            encoding="utf-8"
+                        ).splitlines()
+                        expected = 0 if instance == "gateway" else 2
+                        self.assertEqual(len(lines), expected)
+
+            journal = (root / "generator.log").read_text(encoding="utf-8")
+            self.assertIn("Смена режима python-gateway: standard -> silent", journal)
+            self.assertNotIn("Смена режима python-api", journal)
 
 
 if __name__ == "__main__":
