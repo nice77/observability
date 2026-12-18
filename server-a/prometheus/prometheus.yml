@@ -2,6 +2,10 @@ global:
   scrape_interval: 5s
   evaluation_interval: 5s
 
+rule_files:
+  # Прометей будет брать правила алёртов из файла с описанием алёртов
+- /etc/prometheus/alerts.yml
+
 scrape_configs:
   # Два независимых экземпляра Vector на одной ВМ client-B.
   # Различаются меткой instance: client-b:9598 и client-c:9599.
