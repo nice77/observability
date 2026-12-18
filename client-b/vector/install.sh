@@ -130,4 +130,17 @@ sleep 3
 systemctl --no-pager --lines=0 status vector vector-c
 
 echo
+# 10. node_exporter (issue #32)
+echo "==> Ставлю node_exporter"
+NE_VERSION="1.8.2"
+NE_FLAGS="--web.listen-address=:9100 --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs)$"
+curl -fsSL -o "$TMP_DIR/ne.tar.gz" "https://github.com/prometheus/node_exporter/releases/download/v${NE_VERSION}/node_exporter-${NE_VERSION}.linux-${ARCH}.tar.gz"
+tar -xzf "$TMP_DIR/ne.tar.gz" -C "$TMP_DIR"
+install -m 0755 "$TMP_DIR/node_exporter-${NE_VERSION}.linux-${ARCH}/node_exporter" /usr/local/bin/node_exporter
+if [[ -d /run/systemd/system ]]; then
+  printf '[Unit]\nDescription=Node Exporter\nAfter=network-online.target\n[Service]\nExecStart=/usr/local/bin/node_exporter %s\nRestart=always\n[Install]\nWantedBy=multi-user.target\n' "$NE_FLAGS" > /etc/systemd/system/node_exporter.service
+  systemctl daemon-reload && systemctl enable --now node_exporter
+else
+  pgrep -x node_exporter >/dev/null || nohup /usr/local/bin/node_exporter $NE_FLAGS >/var/log/node_exporter.log 2>&1 &
+fi
 echo "Готово. Проверка: sudo ./client-b/vector/check.sh"

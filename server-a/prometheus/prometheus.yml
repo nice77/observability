@@ -9,3 +9,6 @@ scrape_configs:
     static_configs:
       - targets: ["client-b:9598"]
       - targets: ["client-c:9599"]
+  - job_name: "node_exporter"
+    static_configs:
+      - targets: ["client-b:9100"]
