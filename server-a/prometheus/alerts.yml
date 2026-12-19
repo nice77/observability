@@ -1,0 +1,40 @@
+groups:
+  - name: vector-alerts
+    rules:
+      # 1. Alerts Vector недоступен
+      - alert: VectorInstanceDown
+        expr: up{job="vector"} == 0
+        for: 60s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Vector {{ $labels.instance }} недоступен"
+          description: "Prometheus не смог достучаться до Vector на {{ $labels.instance }} больше минуты."
+
+      # 2. Инстанс перестал слать логи дольше 60 секунд
+      - alert: NoLogsIncoming
+        expr: sum by (instance) (rate(vector_component_received_events_total{component_kind="source"}[60s])) == 0 and on (instance) up{job="vector"} == 1
+        for: 60s
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} перестал слать логи"
+          description: "Vector на {{ $labels.instance }} доступен, но события от источников не поступают дольше 60 секунд."
+
+      # 3. Ошибки компонентов Vector
+      - alert: VectorComponentErrors
+        expr: increase(vector_component_errors_total[10m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Ошибки в компонентах Vector на {{ $labels.instance }}"
+          description: "За 10 минут {{ $value | printf \"%.0f\" }} ошибок. Компонент: {{ $labels.component_id }} ({{ $labels.component_type }})."
+
+      # 4. Перегрузка CPU выше 90% за пять минут промежуток большой чтобы не было излишка warning
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU выше 90% на {{ $labels.instance }}"
