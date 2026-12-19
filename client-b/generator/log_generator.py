@@ -17,6 +17,8 @@ INSTANCES = {
     "nginx": ("web", "proxy"),
 }
 MODES = ("standard", "stress", "silent", "errors")
+# Vector (source file) по умолчанию выкидывает строки длиннее 100 КиБ
+MAX_MESSAGE_SIZE = 100_000
 JOURNAL_LOCK = Lock()
 
 DEMO_PHASES = (
@@ -79,29 +81,53 @@ def build_text_line(record):
     return " ".join(parts)
 
 
-def build_log_line(mode, event_number=0, service="python", instance="api"):
+def pad_json(record, message_size=None):
+    line = json.dumps(record)
+    if message_size is None or len(line) >= message_size:
+        return line
+
+    # само поле payload тоже занимает место: ', "payload": ""'
+    filler = message_size - len(line) - len(', "payload": ""')
+    return json.dumps({**record, "payload": "x" * max(filler, 0)})
+
+
+def pad_text(line, message_size=None):
+    if message_size is None or len(line) >= message_size:
+        return line
+
+    filler = message_size - len(line) - len(" payload=")
+    return f"{line} payload={'x' * max(filler, 0)}"
+
+
+def build_log_line(
+    mode, event_number=0, service="python", instance="api", message_size=None
+):
     record = build_log_record(mode, service, instance)
 
     if mode != "errors":
         if service == "nginx":
-            return build_text_line(record)
-        return json.dumps(record)
+            return pad_text(build_text_line(record), message_size)
+        return pad_json(record, message_size)
 
     variant = event_number % 3
 
     if variant == 0:
         if service == "nginx":
-            return build_text_line(record)
-        return json.dumps(record)
+            return pad_text(build_text_line(record), message_size)
+        return pad_json(record, message_size)
     if variant == 1:
         if service == "nginx":
-            return f"MALFORMED_TEXT [{record['service']}:{record['instance']}]"
-        return json.dumps(record)[:-1]
+            return pad_text(
+                f"MALFORMED_TEXT [{record['service']}:{record['instance']}]",
+                message_size,
+            )
+        return pad_json(record, message_size)[:-1]
 
-    return (
+    return pad_text(
         f"UNEXPECTED_FORMAT timestamp={record['timestamp']} "
         f"service={record['service']} instance={record['instance']} "
-        f"level={record['level']} message=simulated_failure"
+        f"level={record['level']} message=simulated_failure",
+        message_size,
     )
 
 
@@ -137,6 +163,7 @@ def run_instance(
     max_size,
     stop,
     monitor,
+    message_size=None,
 ):
     label = f"{service}-{instance}"
     app_log = log_dir / f"{service}_{instance}.log"
@@ -192,7 +219,7 @@ def run_instance(
 
                 if mode != "silent":
                     line = build_log_line(
-                        mode, count, service, instance
+                        mode, count, service, instance, message_size
                     ) + "\n"
 
                     line_size = len(line.encode("utf-8"))
@@ -258,6 +285,8 @@ def run_services(
     requested_rate,
     max_events,
     max_size,
+    instances=None,
+    message_size=None,
 ):
     stop = Event()
     monitor_stop = Event()
@@ -267,11 +296,12 @@ def run_services(
         lambda message: write_generator_log(journal, message)
     )
 
-    instances = [
-        (service, instance)
-        for service in modes
-        for instance in INSTANCES[service]
-    ]
+    if instances is None:
+        instances = [
+            (service, instance)
+            for service in modes
+            for instance in INSTANCES[service]
+        ]
 
     for service, instance in instances:
         app_log = log_dir / f"{service}_{instance}.log"
@@ -309,8 +339,12 @@ def run_services(
                     service,
                     instance,
                     modes[service],
+                    # смены режима для всего сервиса + для этого инстанса
                     sorted(
-                        changes.get(service, ()),
+                        [
+                            *changes.get(service, ()),
+                            *changes.get((service, instance), ()),
+                        ],
                         key=lambda item: item[0],
                     ),
                     log_dir,
@@ -320,6 +354,7 @@ def run_services(
                     max_size,
                     stop,
                     monitor,
+                    message_size,
                 )
                 for service, instance in instances
             ]
@@ -335,7 +370,9 @@ def run_services(
     monitor.publish()
 
 
-def run_demo_scenario(log_dir, phase_duration, max_events, max_size):
+def run_demo_scenario(
+    log_dir, phase_duration, max_events, max_size, message_size=None
+):
     journal = log_dir / "generator.log"
     write_generator_log(
         journal,
@@ -358,26 +395,51 @@ def run_demo_scenario(log_dir, phase_duration, max_events, max_size):
             requested_rate=None,
             max_events=max_events,
             max_size=max_size,
+            message_size=message_size,
         )
 
     write_generator_log(journal, "Demo-сценарий завершён")
 
 
-def parse_changes(parser, specs, selected, duration):
-    changes = {name: [] for name in selected}
+def find_instance(name):
+    # имя можно писать коротко (gateway) или полностью (python_gateway)
+    for service, instances in INSTANCES.items():
+        for instance in instances:
+            if name in (instance, f"{service}_{instance}"):
+                return service, instance
+    return None
+
+
+def parse_changes(parser, specs, instances, duration):
+    services = {service for service, _ in instances}
+    changes = {}
 
     for spec in specs:
         try:
             name, second_text, mode = spec.split(":")
             second = int(second_text)
         except ValueError:
-            parser.error("--change ожидает SERVICE:SECOND:MODE")
+            parser.error("--change ожидает NAME:SECOND:MODE")
 
-        if name not in selected or mode not in MODES or not 0 <= second < duration:
+        # NAME это либо сервис (python), либо инстанс (gateway, python_gateway)
+        if name in SERVICES:
+            key = name
+            selected = name in services
+        else:
+            key = find_instance(name)
+            selected = key in instances
+
+        if not selected or mode not in MODES or not 0 <= second < duration:
             parser.error(f"Недопустимая смена режима: {spec}")
-        changes[name].append((second, mode))
+        changes.setdefault(key, []).append((second, mode))
 
     return changes
+
+
+def describe_parameters(parameters):
+    lines = ["Параметры запуска:"]
+    lines += [f"  {name}: {value}" for name, value in parameters]
+    return "\n".join(lines)
 
 
 def create_parser():
@@ -387,6 +449,11 @@ def create_parser():
     behavior.add_argument("--scenario", choices=["demo"])
 
     parser.add_argument("--service", choices=(*SERVICES, "all"))
+    parser.add_argument(
+        "--instance",
+        metavar="NAME",
+        help="запустить только один инстанс: gateway или python_gateway",
+    )
     for service in SERVICES:
         parser.add_argument(f"--{service}-mode", choices=MODES)
 
@@ -394,12 +461,37 @@ def create_parser():
         "--change",
         action="append",
         default=[],
-        metavar="SERVICE:SECOND:MODE",
-        help="сменить режим сервиса через указанное число секунд от запуска",
+        metavar="NAME:SECOND:MODE",
+        help=(
+            "сменить режим сервиса (python) или инстанса (python_gateway) "
+            "через указанное число секунд от запуска"
+        ),
     )
-    parser.add_argument("--log-dir", default="/var/log/app")
-    parser.add_argument("--duration", type=int, default=60)
-    parser.add_argument("--rate", type=int)
+    parser.add_argument(
+        "--log-dir",
+        default="/var/log/app",
+        help=(
+            "каталог логов: /var/log/app для client-b, "
+            "/var/log/app-c для client-c"
+        ),
+    )
+    parser.add_argument(
+        "--duration", type=int, default=60, help="длительность работы, с"
+    )
+    parser.add_argument(
+        "--rate",
+        type=int,
+        help="событий в секунду на инстанс, 0 = без задержки",
+    )
+    parser.add_argument(
+        "--message-size",
+        type=int,
+        metavar="BYTES",
+        help=(
+            "дополнить каждую строку лога до размера в байтах "
+            f"(до {MAX_MESSAGE_SIZE})"
+        ),
+    )
     parser.add_argument("--max-events", type=int)
     parser.add_argument("--max-file-mib", type=int, default=256)
     return parser
@@ -417,14 +509,34 @@ def main():
         parser.error("Количество событий должно быть больше нуля")
     if args.max_file_mib <= 0:
         parser.error("Размер файла должен быть больше нуля")
+    if args.message_size is not None and not (
+        0 < args.message_size <= MAX_MESSAGE_SIZE
+    ):
+        parser.error(
+            f"Размер сообщения должен быть от 1 до {MAX_MESSAGE_SIZE} байт"
+        )
 
     service_modes = {
         service: getattr(args, f"{service}_mode") for service in SERVICES
     }
 
+    target = None
+    if args.instance is not None:
+        target = find_instance(args.instance)
+        if target is None:
+            names = ", ".join(
+                instance
+                for service_instances in INSTANCES.values()
+                for instance in service_instances
+            )
+            parser.error(
+                f"Неизвестный инстанс {args.instance}. Доступны: {names}"
+            )
+
     if args.scenario:
         if (
             args.service is not None
+            or args.instance is not None
             or args.rate is not None
             or args.change
             or any(service_modes.values())
@@ -433,7 +545,27 @@ def main():
                 "В demo-сценарии сервисы, режимы и скорость задаются автоматически"
             )
     else:
-        selected = SERVICES if args.service == "all" else (args.service or "python",)
+        if target is not None:
+            if args.service == "all":
+                parser.error(
+                    "--instance выбирает один инстанс, --service all не нужен"
+                )
+            if args.service not in (None, target[0]):
+                parser.error(
+                    f"Инстанс {target[1]} относится к сервису {target[0]}"
+                )
+            selected = (target[0],)
+            instances = [target]
+        else:
+            selected = (
+                SERVICES if args.service == "all" else (args.service or "python",)
+            )
+            instances = [
+                (service, instance)
+                for service in selected
+                for instance in INSTANCES[service]
+            ]
+
         for service, configured_mode in service_modes.items():
             if service not in selected and configured_mode:
                 parser.error(f"Сервис {service} не выбран")
@@ -442,16 +574,67 @@ def main():
         modes = {
             service: service_modes[service] or base_mode for service in selected
         }
-        changes = parse_changes(parser, args.change, selected, args.duration)
+        changes = parse_changes(parser, args.change, instances, args.duration)
 
         if all(mode == "silent" for mode in modes.values()) and not args.change:
-            if args.rate is not None or args.max_events is not None:
+            if (
+                args.rate is not None
+                or args.max_events is not None
+                or args.message_size is not None
+            ):
                 parser.error("В режиме silent используется длительность")
 
     log_dir = Path(args.log_dir)
     log_dir.mkdir(parents=True, exist_ok=True)
     max_size = args.max_file_mib * 1024 * 1024
     journal = log_dir / "generator.log"
+
+    if args.rate is None:
+        rate_text = (
+            "по умолчанию для режима (standard: 1 событие/с, "
+            "errors: 20 событий/с, stress: без задержки)"
+        )
+    elif args.rate == 0:
+        rate_text = "без задержки"
+    else:
+        rate_text = f"{args.rate} событий/с на инстанс"
+
+    if args.scenario == "demo":
+        run_text = [
+            ("сценарий", "demo, все шесть инстансов"),
+            ("длительность этапа", f"{args.duration} с"),
+        ]
+    else:
+        run_text = [
+            (
+                "инстансы",
+                ", ".join(
+                    f"{service}_{instance} ({modes[service]})"
+                    for service, instance in instances
+                ),
+            ),
+            ("смены режима", ", ".join(args.change) or "нет"),
+            ("длительность", f"{args.duration} с"),
+            ("частота", rate_text),
+        ]
+
+    write_generator_log(
+        journal,
+        describe_parameters(
+            [
+                *run_text,
+                ("каталог логов", log_dir),
+                (
+                    "размер сообщения",
+                    f"{args.message_size} байт"
+                    if args.message_size
+                    else "без дополнения",
+                ),
+                ("максимум событий", args.max_events or "без ограничения"),
+                ("максимальный размер файла", f"{args.max_file_mib} МиБ"),
+            ]
+        ),
+    )
 
     try:
         if args.scenario == "demo":
@@ -460,6 +643,7 @@ def main():
                 phase_duration=args.duration,
                 max_events=args.max_events,
                 max_size=max_size,
+                message_size=args.message_size,
             )
         else:
             run_services(
@@ -470,6 +654,8 @@ def main():
                 requested_rate=args.rate,
                 max_events=args.max_events,
                 max_size=max_size,
+                instances=instances,
+                message_size=args.message_size,
             )
     except KeyboardInterrupt:
         write_generator_log(journal, "Генератор остановлен пользователем")
