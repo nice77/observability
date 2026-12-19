@@ -25,8 +25,8 @@
         "refresh": 1
       },
       {
-        "name": "target",
-        "label": "Экспортёр Vector",
+        "name": "host",
+        "label": "Хост Vector",
         "type": "query",
         "datasource": {
           "type": "prometheus",
@@ -34,13 +34,14 @@
         },
         "query": "label_values(up{job=~\"vector|vector-students\"}, instance)",
         "refresh": 1,
-        "multi": false,
+        "multi": true,
         "includeAll": true,
         "allValue": ".*",
         "current": {
           "text": "All",
           "value": "$__all"
-        }
+        },
+        "options": []
       },
       {
         "name": "service",
@@ -50,10 +51,11 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "query": "label_values(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_kind=\"source\",component_type=\"file\"}, component_id)",
+        "query": "label_values(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_kind=\"source\",component_type=\"file\"}, component_id)",
         "regex": "/^([^_]+)_.+_source$/",
         "sort": 1,
         "refresh": 2,
+        "multi": true,
         "includeAll": true,
         "current": {
           "text": "All",
@@ -69,16 +71,58 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "query": "label_values(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_kind=\"source\",component_type=\"file\",component_id=~\"${service:regex}_.+_source\"}, component_id)",
+        "query": "label_values(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_kind=\"source\",component_type=\"file\",component_id=~\"${service:regex}_.+_source\"}, component_id)",
         "regex": "/^(.+)_source$/",
         "sort": 1,
         "refresh": 2,
+        "multi": true,
         "includeAll": true,
         "current": {
           "text": "All",
           "value": "$__all"
         },
         "options": []
+      },
+      {
+        "name": "time",
+        "label": "Окно",
+        "type": "custom",
+        "query": "1m,5m,15m,30m,1h",
+        "current": {
+          "selected": true,
+          "text": "5m",
+          "value": "5m"
+        },
+        "options": [
+          {
+            "selected": false,
+            "text": "1m",
+            "value": "1m"
+          },
+          {
+            "selected": true,
+            "text": "5m",
+            "value": "5m"
+          },
+          {
+            "selected": false,
+            "text": "15m",
+            "value": "15m"
+          },
+          {
+            "selected": false,
+            "text": "30m",
+            "value": "30m"
+          },
+          {
+            "selected": false,
+            "text": "1h",
+            "value": "1h"
+          }
+        ],
+        "includeAll": false,
+        "multi": false,
+        "hide": 0
       }
     ]
   },
@@ -86,187 +130,706 @@
     {
       "id": 1,
       "type": "row",
-      "title": "Статус Vector и потоков",
+      "title": "Обзор",
       "collapsed": false,
       "gridPos": {
-        "x": 0,
-        "y": 0,
+        "h": 1,
         "w": 24,
-        "h": 1
+        "x": 0,
+        "y": 0
       },
       "panels": []
     },
     {
-      "id": 2,
-      "type": "stat",
-      "title": "Доступность Vector",
+      "id": 27,
+      "type": "table",
+      "title": "Состояние потоков",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
+        "h": 9,
+        "w": 24,
         "x": 0,
-        "y": 1,
-        "w": 6,
-        "h": 6
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "DOWN",
-                  "color": "red",
-                  "index": 0
-                },
-                "1": {
-                  "text": "UP",
-                  "color": "green",
-                  "index": 1
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
+        "y": 1
       },
       "options": {
-        "colorMode": "background",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
         },
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "up{job=~\"vector|vector-students\",instance=~\"${target}\"}",
-          "legendFormat": "{{instance}}"
-        }
-      ]
-    },
-    {
-      "id": 3,
-      "type": "stat",
-      "title": "Vector Uptime",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 6,
-        "y": 1,
-        "w": 6,
-        "h": 6
+        "sortBy": [
+          {
+            "displayName": "Состояние",
+            "desc": true
+          }
+        ]
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "s",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "blue",
+                "color": "text",
                 "value": null
               }
             ]
           }
         },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "auto"
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Поток"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Фильтровать по потоку",
+                    "url": "/d/vector-monitoring?var-host=${__data.fields.Хост}&var-service=${__data.fields.Сервис}&var-instance=${__data.fields.Поток}&var-time=${time}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Состояние"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "OK",
+                        "color": "green",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "SILENT",
+                        "color": "yellow",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 2,
+                      "to": 99,
+                      "result": {
+                        "text": "REMAP ERROR",
+                        "color": "red",
+                        "index": 2
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 100,
+                      "to": 1000,
+                      "result": {
+                        "text": "BUFFER",
+                        "color": "dark-red",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "noValue",
+                "value": "NO DATA"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Прочитано за 30s"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "noValue",
+                "value": "0"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ошибок remap"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "noValue",
+                "value": "0"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ошибки remap, %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "noValue",
+                "value": "0.00%"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Буфер, %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 50
+                    },
+                    {
+                      "color": "red",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "noValue",
+                "value": "0.0%"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Потери в буфере, %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "noValue",
+                "value": "0.0%"
+              }
+            ]
+          }
+        ]
       },
       "targets": [
         {
-          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "vector_uptime_seconds{job=~\"vector|vector-students\",instance=~\"${target}\"} and on (job, instance) (up{job=~\"vector|vector-students\",instance=~\"${target}\"} == 1)",
-          "legendFormat": "{{instance}}"
+          "editorMode": "code",
+          "expr": "clamp_max(((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) == bool 0) + (((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))) > bool 0) * 10 or (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) * 0) + (((sum by (host, service, stream) (label_replace(label_replace(label_replace(vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}, \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))) > bool 0) * 100 or (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) * 0) + (((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))) > bool 0) * 100 or (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) * 0), 100) or (((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))) > bool 0) * 10)",
+          "format": "table",
+          "instant": true,
+          "refId": "Status"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))",
+          "format": "table",
+          "instant": true,
+          "refId": "Read30s"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))",
+          "format": "table",
+          "instant": true,
+          "refId": "RemapErr"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))) / clamp_min(sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\")), 1)",
+          "format": "table",
+          "instant": true,
+          "refId": "RemapPct"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * (sum by (host, service, stream) (label_replace(label_replace(label_replace(vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}, \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))) / 500",
+          "format": "table",
+          "instant": true,
+          "refId": "BufPct"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))) / clamp_min((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_buffer_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))) + (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))), 1)",
+          "format": "table",
+          "instant": true,
+          "refId": "BufDropPct"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "host": 0,
+              "service": 1,
+              "stream": 2,
+              "Value #Status": 3,
+              "Value #Read30s": 4,
+              "Value #RemapErr": 5,
+              "Value #RemapPct": 6,
+              "Value #BufPct": 7,
+              "Value #BufDropPct": 8
+            },
+            "renameByName": {
+              "host": "Хост",
+              "service": "Сервис",
+              "stream": "Поток",
+              "Value #Status": "Состояние",
+              "Value #Read30s": "Прочитано за 30s",
+              "Value #RemapErr": "Ошибок remap",
+              "Value #RemapPct": "Ошибки remap, %",
+              "Value #BufPct": "Буфер, %",
+              "Value #BufDropPct": "Потери в буфере, %"
+            }
+          }
         }
       ]
     },
     {
-      "id": 4,
-      "type": "stat",
-      "title": "Статус инстансов (ACTIVE / SILENT за 30s)",
+      "id": 2,
+      "type": "table",
+      "title": "Состояние Vector",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 12,
-        "y": 1,
-        "w": 12,
-        "h": 6
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 10
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Статус"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "DOWN",
+                        "color": "red",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "UP",
+                        "color": "green",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Время работы"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "noValue",
+                "value": "—"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Рестарты за $time"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "noValue",
+                "value": "0"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 1
+                    },
+                    {
+                      "color": "red",
+                      "value": 3
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance) (up{job=~\"vector|vector-students\",instance=~\"${host:regex}\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "Up"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance) (vector_uptime_seconds{job=~\"vector|vector-students\",instance=~\"${host:regex}\"} and on(job, instance) (up{job=~\"vector|vector-students\",instance=~\"${host:regex}\"} == 1))",
+          "format": "table",
+          "instant": true,
+          "refId": "Uptime"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance) (resets(vector_uptime_seconds{job=~\"vector|vector-students\",instance=~\"${host:regex}\"}[$time]))",
+          "format": "table",
+          "instant": true,
+          "refId": "Restarts"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "instance": 0,
+              "Value #Up": 1,
+              "Value #Uptime": 2,
+              "Value #Restarts": 3
+            },
+            "renameByName": {
+              "instance": "Хост",
+              "Value #Up": "Статус",
+              "Value #Uptime": "Время работы",
+              "Value #Restarts": "Рестарты за $time"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "type": "state-timeline",
+      "title": "История статуса и рестарты Vector",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 15
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "center",
+        "rowHeight": 0.8,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "spanNulls": false
+          },
           "mappings": [
             {
-              "type": "range",
+              "type": "value",
               "options": {
-                "from": 0,
-                "to": 0.0001,
-                "result": {
-                  "text": "SILENT",
-                  "color": "red",
+                "0": {
+                  "text": "OK",
+                  "color": "green",
                   "index": 0
                 }
               }
             },
             {
-              "type": "range",
+              "type": "value",
               "options": {
-                "from": 0.0001,
-                "to": 1000000000000.0,
-                "result": {
-                  "text": "ACTIVE",
-                  "color": "green",
+                "1": {
+                  "text": "РЕСТАРТ",
+                  "color": "yellow",
                   "index": 1
+                }
+              }
+            },
+            {
+              "type": "value",
+              "options": {
+                "2": {
+                  "text": "DOWN",
+                  "color": "red",
+                  "index": 2
                 }
               }
             }
@@ -275,41 +838,33 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "red",
+                "color": "green",
                 "value": null
               },
               {
-                "color": "green",
-                "value": 0.0001
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 2
               }
             ]
           }
         },
         "overrides": []
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "horizontal",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value_and_name"
-      },
       "targets": [
         {
-          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s])\nor on (job, instance, component_id)\n(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"} == 0)",
-          "legendFormat": "{{component_id}} · {{instance}}"
+          "editorMode": "code",
+          "expr": "((up{job=~\"vector|vector-students\",instance=~\"${host:regex}\"} == 0) + 2) or on(job, instance) (vector_uptime_seconds{job=~\"vector|vector-students\",instance=~\"${host:regex}\"} < bool 60)",
+          "legendFormat": "{{instance}}",
+          "range": true,
+          "refId": "A"
         }
       ]
     },
@@ -320,7 +875,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 7,
+        "y": 20,
         "w": 24,
         "h": 1
       },
@@ -336,7 +891,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 21,
         "w": 12,
         "h": 8
       },
@@ -383,7 +938,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$__rate_interval])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_(source|transform|sink)\"\n)",
+          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$__rate_interval])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_(source|transform|sink)\"\n)",
           "legendFormat": "{{stream}} · {{component_kind}} · {{instance}}"
         }
       ]
@@ -398,7 +953,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 8,
+        "y": 21,
         "w": 12,
         "h": 8
       },
@@ -445,7 +1000,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$__rate_interval])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_(source|transform|sink)\"\n)",
+          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$__rate_interval])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_(source|transform|sink)\"\n)",
           "legendFormat": "{{stream}} · {{component_kind}} · {{instance}}"
         }
       ]
@@ -457,7 +1012,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 16,
+        "y": 29,
         "w": 24,
         "h": 1
       },
@@ -473,7 +1028,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 17,
+        "y": 30,
         "w": 12,
         "h": 7
       },
@@ -518,7 +1073,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (job, instance, student, workspace, component_id, component_kind) (\n  rate(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[30s])\n)",
+          "expr": "sum by (job, instance, student, workspace, component_id, component_kind) (\n  rate(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n)",
           "legendFormat": "{{component_id}} · {{instance}}"
         }
       ]
@@ -533,7 +1088,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 17,
+        "y": 30,
         "w": 12,
         "h": 7
       },
@@ -578,7 +1133,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (job, instance, student, workspace, component_id, component_kind) (\n  rate(vector_component_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\",intentional=\"false\"}[30s])\n)",
+          "expr": "sum by (job, instance, student, workspace, component_id, component_kind) (\n  rate(vector_component_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\",intentional=\"false\"}[$time])\n)",
           "legendFormat": "{{component_id}} · {{instance}}"
         }
       ]
@@ -590,7 +1145,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 37,
         "w": 24,
         "h": 1
       },
@@ -606,7 +1161,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 25,
+        "y": 38,
         "w": 12,
         "h": 8
       },
@@ -653,7 +1208,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (job, instance, student, workspace, stream) (\n  label_replace(\n    rate(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[$__rate_interval]),\n    \"stream\", \"$1\", \"component_id\", \"(.+)_source\"\n  )\n)\n-\nsum by (job, instance, student, workspace, stream) (\n  label_replace(\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_sink\",component_kind=\"sink\",component_type=\"blackhole\"}[$__rate_interval]),\n    \"stream\", \"$1\", \"component_id\", \"(.+)_sink\"\n  )\n)",
+          "expr": "sum by (job, instance, student, workspace, stream) (\n  label_replace(\n    rate(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[$__rate_interval]),\n    \"stream\", \"$1\", \"component_id\", \"(.+)_source\"\n  )\n)\n-\nsum by (job, instance, student, workspace, stream) (\n  label_replace(\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_sink\",component_kind=\"sink\",component_type=\"blackhole\"}[$__rate_interval]),\n    \"stream\", \"$1\", \"component_id\", \"(.+)_sink\"\n  )\n)",
           "legendFormat": "{{stream}} · {{instance}}"
         }
       ]
@@ -668,7 +1223,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 25,
+        "y": 38,
         "w": 12,
         "h": 8
       },
@@ -715,7 +1270,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${target}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}",
+          "expr": "vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}",
           "legendFormat": "{{buffer_id}} · {{instance}}"
         }
       ]
@@ -730,7 +1285,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 33,
+        "y": 46,
         "w": 12,
         "h": 7
       },
@@ -777,7 +1332,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "vector_buffer_size_bytes{job=~\"vector|vector-students\",instance=~\"${target}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}",
+          "expr": "vector_buffer_size_bytes{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}",
           "legendFormat": "{{buffer_id}} · {{instance}}"
         }
       ]
@@ -792,7 +1347,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 33,
+        "y": 46,
         "w": 12,
         "h": 7
       },
@@ -839,7 +1394,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (job, instance, student, workspace, buffer_id) (\n  vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${target}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n)\nor\n0 * sum by (job, instance, student, workspace, buffer_id) (\n  vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${target}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n)",
+          "expr": "sum by (job, instance, student, workspace, buffer_id) (\n  vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n)\nor\n0 * sum by (job, instance, student, workspace, buffer_id) (\n  vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n)",
           "legendFormat": "{{buffer_id}} · {{instance}}"
         }
       ]
@@ -850,7 +1405,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 40
+        "y": 53
       },
       "id": 16,
       "panels": [],
@@ -891,7 +1446,7 @@
         "h": 6,
         "w": 6,
         "x": 0,
-        "y": 41
+        "y": 54
       },
       "id": 17,
       "targets": [
@@ -925,7 +1480,7 @@
         "h": 6,
         "w": 6,
         "x": 6,
-        "y": 41
+        "y": 54
       },
       "id": 18,
       "targets": [
@@ -978,7 +1533,7 @@
         "h": 6,
         "w": 6,
         "x": 12,
-        "y": 41
+        "y": 54
       },
       "id": 19,
       "targets": [
@@ -1012,7 +1567,7 @@
         "h": 6,
         "w": 6,
         "x": 18,
-        "y": 41
+        "y": 54
       },
       "id": 20,
       "targets": [
@@ -1068,7 +1623,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 47
+        "y": 60
       },
       "id": 21,
       "targets": [
@@ -1121,7 +1676,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 47
+        "y": 60
       },
       "id": 22,
       "targets": [
@@ -1155,7 +1710,7 @@
         "h": 6,
         "w": 6,
         "x": 0,
-        "y": 54
+        "y": 67
       },
       "id": 23,
       "targets": [
@@ -1208,7 +1763,7 @@
         "h": 6,
         "w": 6,
         "x": 6,
-        "y": 54
+        "y": 67
       },
       "id": 24,
       "targets": [
@@ -1242,7 +1797,7 @@
         "h": 6,
         "w": 6,
         "x": 12,
-        "y": 54
+        "y": 67
       },
       "id": 25,
       "targets": [
@@ -1276,7 +1831,7 @@
         "h": 6,
         "w": 6,
         "x": 18,
-        "y": 54
+        "y": 67
       },
       "id": 26,
       "targets": [
