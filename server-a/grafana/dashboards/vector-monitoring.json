@@ -8,7 +8,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "refresh": "5s",
   "editable": true,
   "time": {
@@ -51,7 +51,7 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "query": "label_values(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_kind=\"source\",component_type=\"file\"}, component_id)",
+        "query": "label_values(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_kind=\"source\",component_type=\"file\"}, component_id)",
         "regex": "/^([^_]+)_.+_source$/",
         "sort": 1,
         "refresh": 2,
@@ -71,7 +71,7 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "query": "label_values(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_kind=\"source\",component_type=\"file\",component_id=~\"${service:regex}_.+_source\"}, component_id)",
+        "query": "label_values(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_kind=\"source\",component_type=\"file\",component_id=~\"${service:regex}_.+_source\"}, component_id)",
         "regex": "/^(.+)_source$/",
         "sort": 1,
         "refresh": 2,
@@ -463,7 +463,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "clamp_max(((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) == bool 0) + (((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))) > bool 0) * 10 or (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) * 0) + (((sum by (host, service, stream) (label_replace(label_replace(label_replace(vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}, \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))) > bool 0) * 100 or (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) * 0) + (((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))) > bool 0) * 100 or (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) * 0), 100) or (((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))) > bool 0) * 10)",
+          "expr": "clamp_max(((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) == bool 0) + (((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))) > bool 0) * 10 or (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) * 0) + (((sum by (host, service, stream) (label_replace(label_replace(label_replace(vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}, \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))) > bool 0) * 100 or (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) * 0) + (((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))) > bool 0) * 100 or (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) * 0), 100) or (((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))) > bool 0) * 10)",
           "format": "table",
           "instant": true,
           "refId": "Status"
@@ -474,7 +474,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))",
+          "expr": "sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))",
           "format": "table",
           "instant": true,
           "refId": "Read30s"
@@ -485,7 +485,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))",
+          "expr": "sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))",
           "format": "table",
           "instant": true,
           "refId": "RemapErr"
@@ -496,7 +496,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "100 * (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))) / clamp_min(sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\")), 1)",
+          "expr": "100 * (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))) / clamp_min(sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\")), 1)",
           "format": "table",
           "instant": true,
           "refId": "RemapPct"
@@ -507,7 +507,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "100 * (sum by (host, service, stream) (label_replace(label_replace(label_replace(vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}, \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))) / 500",
+          "expr": "sum by (host, service, stream) (label_replace(label_replace(label_replace(\n  100 * (max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_size_events and present_over_time(vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  )\n  or 0 * max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  ))\n  / (max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  ) > 0),\n  \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))",
           "format": "table",
           "instant": true,
           "refId": "BufPct"
@@ -518,7 +518,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "100 * (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))) / clamp_min((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_buffer_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))) + (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))), 1)",
+          "expr": "sum by (host, service, stream) (label_replace(label_replace(label_replace(\n  100 * sum by (job, instance, student, workspace, buffer_id, stage) (\n    increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n    or 0 * vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n  )\n  / clamp_min(sum by (job, instance, student, workspace, buffer_id, stage) (\n    increase(vector_buffer_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n    or 0 * vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n  ), 1),\n  \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))",
           "format": "table",
           "instant": true,
           "refId": "BufDropPct"
@@ -711,7 +711,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "max by (instance) (up{job=~\"vector|vector-students\",instance=~\"${host:regex}\"})",
+          "expr": "max by (instance) (up{job=~\"vector|vector-students\",instance=~\"${host}\"})",
           "format": "table",
           "instant": true,
           "refId": "Up"
@@ -722,7 +722,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "max by (instance) (vector_uptime_seconds{job=~\"vector|vector-students\",instance=~\"${host:regex}\"} and on(job, instance) (up{job=~\"vector|vector-students\",instance=~\"${host:regex}\"} == 1))",
+          "expr": "max by (instance) (vector_uptime_seconds{job=~\"vector|vector-students\",instance=~\"${host}\"} and on(job, instance) (up{job=~\"vector|vector-students\",instance=~\"${host}\"} == 1))",
           "format": "table",
           "instant": true,
           "refId": "Uptime"
@@ -733,7 +733,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "max by (instance) (resets(vector_uptime_seconds{job=~\"vector|vector-students\",instance=~\"${host:regex}\"}[$time]))",
+          "expr": "max by (instance) (resets(vector_uptime_seconds{job=~\"vector|vector-students\",instance=~\"${host}\"}[$time]))",
           "format": "table",
           "instant": true,
           "refId": "Restarts"
@@ -861,7 +861,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "((up{job=~\"vector|vector-students\",instance=~\"${host:regex}\"} == 0) + 2) or on(job, instance) (vector_uptime_seconds{job=~\"vector|vector-students\",instance=~\"${host:regex}\"} < bool 60)",
+          "expr": "((up{job=~\"vector|vector-students\",instance=~\"${host}\"} == 0) + 2) or on(job, instance) (vector_uptime_seconds{job=~\"vector|vector-students\",instance=~\"${host}\"} < bool 60)",
           "legendFormat": "{{instance}}",
           "range": true,
           "refId": "A"
@@ -871,7 +871,7 @@
     {
       "id": 5,
       "type": "row",
-      "title": "Потоки событий по сервисам и инстансам",
+      "title": "Чтение, обработка и выход",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -884,7 +884,7 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Входящий поток по этапам (events/s)",
+      "title": "Входящий поток по этапам",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -897,10 +897,10 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "ops",
+          "unit": "suffix:events/s",
           "custom": {
             "drawStyle": "line",
-            "lineInterpolation": "smooth",
+            "lineInterpolation": "linear",
             "lineWidth": 2,
             "fillOpacity": 12,
             "showPoints": "never"
@@ -922,7 +922,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "calcs": [
-            "lastNotNull",
+            "last",
             "max"
           ]
         },
@@ -938,15 +938,16 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$__rate_interval])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_(source|transform|sink)\"\n)",
-          "legendFormat": "{{stream}} · {{component_kind}} · {{instance}}"
+          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n    or 0 * rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_(source|transform|sink)\"\n)",
+          "legendFormat": "{{stream}} · {{component_kind}} · {{instance}}",
+          "interval": "5s"
         }
       ]
     },
     {
       "id": 7,
       "type": "timeseries",
-      "title": "Исходящий поток по этапам (events/s)",
+      "title": "Исходящий поток по этапам",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -959,10 +960,10 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "ops",
+          "unit": "suffix:events/s",
           "custom": {
             "drawStyle": "line",
-            "lineInterpolation": "smooth",
+            "lineInterpolation": "linear",
             "lineWidth": 2,
             "fillOpacity": 12,
             "showPoints": "never"
@@ -984,7 +985,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "calcs": [
-            "lastNotNull",
+            "last",
             "max"
           ]
         },
@@ -1000,239 +1001,83 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$__rate_interval])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_(source|transform|sink)\"\n)",
-          "legendFormat": "{{stream}} · {{component_kind}} · {{instance}}"
+          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_(source|transform|sink)\"\n)",
+          "legendFormat": "{{stream}} · {{component_kind}} · {{instance}}",
+          "interval": "5s"
         }
       ]
     },
     {
-      "id": 8,
-      "type": "row",
-      "title": "Тишина, ошибки и отброшенные события",
-      "collapsed": false,
+      "id": 30,
+      "type": "timeseries",
+      "title": "Доля вышедших с этапа, %",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
       "gridPos": {
         "x": 0,
         "y": 29,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 9,
-      "type": "stat",
-      "title": "Ошибки по компонентам (errors/s)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 30,
         "w": 12,
-        "h": 7
+        "h": 8
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "ops",
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 0.001
-              }
-            ]
-          }
-        },
-        "overrides": []
+          "unit": "percent",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "axisSoftMax": 100
+          },
+          "decimals": 1,
+          "min": 0
+        }
       },
       "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
           "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
+            "last",
+            "max"
+          ]
         },
-        "textMode": "value_and_name"
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "targets": [
         {
           "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum by (job, instance, student, workspace, component_id, component_kind) (\n  rate(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n)",
-          "legendFormat": "{{component_id}} · {{instance}}"
+          "expr": "label_replace(\n  100 * sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n  )\n  / (sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n  ) > 0)\n  or 0 * sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_(source|transform|sink)\"\n)",
+          "legendFormat": "{{stream}} · {{component_kind}} · {{instance}}",
+          "interval": "5s"
         }
-      ]
-    },
-    {
-      "id": 10,
-      "type": "stat",
-      "title": "Отброшенные события по компонентам (discarded/s)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 30,
-        "w": 12,
-        "h": 7
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ops",
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 0.001
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value_and_name"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum by (job, instance, student, workspace, component_id, component_kind) (\n  rate(vector_component_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\",intentional=\"false\"}[$time])\n)",
-          "legendFormat": "{{component_id}} · {{instance}}"
-        }
-      ]
-    },
-    {
-      "id": 11,
-      "type": "row",
-      "title": "Нагрузка на Vector и буферы (stress)",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 37,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
+      ],
+      "description": "Выход этапа за $time, делённый на его вход. При нулевом входе показан ноль. Если этап отдаёт накопленные события, выход за окно может превысить вход."
     },
     {
       "id": 12,
       "type": "timeseries",
-      "title": "Отставание обработки по инстансам (received - sent)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 38,
-        "w": 12,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ops",
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 12,
-            "showPoints": "never"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum by (job, instance, student, workspace, stream) (\n  label_replace(\n    rate(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[$__rate_interval]),\n    \"stream\", \"$1\", \"component_id\", \"(.+)_source\"\n  )\n)\n-\nsum by (job, instance, student, workspace, stream) (\n  label_replace(\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_sink\",component_kind=\"sink\",component_type=\"blackhole\"}[$__rate_interval]),\n    \"stream\", \"$1\", \"component_id\", \"(.+)_sink\"\n  )\n)",
-          "legendFormat": "{{stream}} · {{instance}}"
-        }
-      ]
-    },
-    {
-      "id": 13,
-      "type": "timeseries",
-      "title": "События в буферах (vector_buffer_size_events)",
+      "title": "Разница между входом и выходом по инстансам",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
-        "y": 38,
+        "y": 29,
         "w": 12,
         "h": 8
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "suffix:events/s",
           "custom": {
             "drawStyle": "line",
-            "lineInterpolation": "smooth",
+            "lineInterpolation": "linear",
             "lineWidth": 2,
             "fillOpacity": 12,
             "showPoints": "never"
@@ -1254,7 +1099,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "calcs": [
-            "lastNotNull",
+            "last",
             "max"
           ]
         },
@@ -1270,34 +1115,370 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}",
-          "legendFormat": "{{buffer_id}} · {{instance}}"
+          "expr": "sum by (job, instance, student, workspace, stream) (\n  label_replace(\n    rate(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_type=\"file\"}[$time])\n    or 0 * rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_type=\"file\"}[$time]),\n    \"stream\", \"$1\", \"component_id\", \"(.+)_source\"\n  )\n)\n-\nsum by (job, instance, student, workspace, stream) (\n  label_replace(\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time]),\n    \"stream\", \"$1\", \"component_id\", \"(.+)_sink\"\n  )\n)",
+          "legendFormat": "{{stream}} · {{instance}}",
+          "interval": "5s"
         }
-      ]
+      ],
+      "description": "Скорость чтения из файла минус скорость отправки в blackhole за $time. На разницу влияют и задержки, и отброшенные события."
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Ошибки remap (число)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never"
+          },
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "last",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)",
+          "legendFormat": "{{stream}} · {{instance}}",
+          "interval": "5s"
+        }
+      ],
+      "description": "Прирост счётчика ошибок remap за $time."
+    },
+    {
+      "id": 31,
+      "type": "timeseries",
+      "title": "Ошибки remap, %",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 37,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "axisSoftMax": 100
+          },
+          "decimals": 1,
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "last",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "label_replace(\n  100 * sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  )\n  / clamp_min(sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ), 1),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)",
+          "legendFormat": "{{stream}} · {{instance}}",
+          "interval": "5s"
+        }
+      ],
+      "description": "Доля от числа событий, поступивших в этот remap за выбранное окно. Если событий нет, показан ноль."
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Отброшено remap (число)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 45,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never"
+          },
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "last",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)",
+          "legendFormat": "{{stream}} · {{instance}}",
+          "interval": "5s"
+        }
+      ],
+      "description": "Число событий, отброшенных remap за $time."
+    },
+    {
+      "id": 32,
+      "type": "timeseries",
+      "title": "Отброшено remap, %",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 45,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "axisSoftMax": 100
+          },
+          "decimals": 1,
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "last",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "label_replace(\n  100 * sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  )\n  / clamp_min(sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ), 1),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)",
+          "legendFormat": "{{stream}} · {{instance}}",
+          "interval": "5s"
+        }
+      ],
+      "description": "Доля от числа событий, поступивших в этот remap за выбранное окно. Если событий нет, показан ноль."
+    },
+    {
+      "id": 33,
+      "type": "table",
+      "title": "Ошибки и отброшенные события remap за $time",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 53,
+        "w": 24,
+        "h": 8
+      },
+      "options": {
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Хост",
+            "desc": false
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "—"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/, %$/"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "Errors",
+          "format": "table",
+          "instant": true,
+          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)"
+        },
+        {
+          "refId": "ErrorPct",
+          "format": "table",
+          "instant": true,
+          "expr": "label_replace(\n  100 * sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  )\n  / clamp_min(sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ), 1),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)"
+        },
+        {
+          "refId": "Discarded",
+          "format": "table",
+          "instant": true,
+          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)"
+        },
+        {
+          "refId": "DiscardPct",
+          "format": "table",
+          "instant": true,
+          "expr": "label_replace(\n  100 * sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  )\n  / clamp_min(sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ), 1),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge"
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "job": true,
+              "student": true,
+              "workspace": true,
+              "component_id": true
+            },
+            "indexByName": {
+              "instance": 0,
+              "stream": 1,
+              "Value #Errors": 2,
+              "Value #ErrorPct": 3,
+              "Value #Discarded": 4,
+              "Value #DiscardPct": 5
+            },
+            "renameByName": {
+              "instance": "Хост",
+              "stream": "Инстанс",
+              "Value #Errors": "Ошибки",
+              "Value #ErrorPct": "Ошибки, %",
+              "Value #Discarded": "Отброшено",
+              "Value #DiscardPct": "Отброшено, %"
+            }
+          }
+        }
+      ],
+      "description": "Одна строка на remap. Проценты считаются от входа за окно. При drop_on_error одна запись может попасть в обе пары показателей."
+    },
+    {
+      "id": 11,
+      "type": "row",
+      "title": "Буферизация и потери",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 61,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
     },
     {
       "id": 14,
       "type": "timeseries",
-      "title": "Размер буферов (байт)",
+      "title": "Заполнение буфера, %",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
-        "y": 46,
+        "y": 62,
         "w": 12,
-        "h": 7
+        "h": 8
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "bytes",
+          "unit": "percent",
           "custom": {
             "drawStyle": "line",
-            "lineInterpolation": "smooth",
             "lineWidth": 2,
             "fillOpacity": 12,
-            "showPoints": "never"
+            "showPoints": "never",
+            "axisSoftMax": 100
           },
           "thresholds": {
             "mode": "absolute",
@@ -1307,7 +1488,9 @@
                 "value": null
               }
             ]
-          }
+          },
+          "decimals": 1,
+          "min": 0
         },
         "overrides": []
       },
@@ -1316,7 +1499,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "calcs": [
-            "lastNotNull",
+            "last",
             "max"
           ]
         },
@@ -1332,31 +1515,159 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "vector_buffer_size_bytes{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}",
-          "legendFormat": "{{buffer_id}} · {{instance}}"
+          "expr": "100 * (max by (job, instance, student, workspace, buffer_id, stage) (\n  vector_buffer_size_events and present_over_time(vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n)\nor 0 * max by (job, instance, student, workspace, buffer_id, stage) (\n  vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n))\n/ (max by (job, instance, student, workspace, buffer_id, stage) (\n  vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n) > 0)",
+          "legendFormat": "{{buffer_id}} · {{instance}}",
+          "interval": "5s"
         }
-      ]
+      ],
+      "description": "Занято событий / лимит буфера. Используются последние значения за $time."
     },
     {
-      "id": 15,
+      "id": 34,
       "type": "timeseries",
-      "title": "Отброшено буферами",
+      "title": "Потери в буфере, %",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
-        "y": 46,
+        "y": 62,
         "w": 12,
-        "h": 7
+        "h": 8
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "percent",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "axisSoftMax": 100
+          },
+          "decimals": 1,
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "last",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum by (job, instance, student, workspace, buffer_id, stage) (\n  increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  or 0 * vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n)\n/ clamp_min(sum by (job, instance, student, workspace, buffer_id, stage) (\n  increase(vector_buffer_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  or 0 * vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n), 1)",
+          "legendFormat": "{{buffer_id}} · {{instance}}",
+          "interval": "5s"
+        }
+      ],
+      "description": "Отброшено / (принято + отброшено) за $time. В Vector 0.57.0 buffer_received_events_total уже учитывает отброшенные при заполнении события. Если событий нет, показан ноль."
+    },
+    {
+      "id": 13,
+      "type": "table",
+      "title": "Буфер — занято и лимит",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 70,
+        "w": 12,
+        "h": 8
+      },
+      "options": {
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Хост",
+            "desc": false
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "—"
+        }
+      },
+      "targets": [
+        {
+          "refId": "Used",
+          "format": "table",
+          "instant": true,
+          "expr": "label_replace(\n  (max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_size_events and present_over_time(vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  )\n  or 0 * max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  )),\n  \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"\n)"
+        },
+        {
+          "refId": "Limit",
+          "format": "table",
+          "instant": true,
+          "expr": "label_replace(\n  max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  ),\n  \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"\n)"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge"
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "job": true,
+              "student": true,
+              "workspace": true,
+              "stage": true,
+              "buffer_id": true
+            },
+            "indexByName": {
+              "instance": 0,
+              "stream": 1,
+              "Value #Used": 2,
+              "Value #Limit": 3
+            },
+            "renameByName": {
+              "instance": "Хост",
+              "stream": "Инстанс",
+              "Value #Used": "Занято",
+              "Value #Limit": "Лимит"
+            }
+          }
+        }
+      ],
+      "description": "Последние значения за $time в событиях. Лимит настроенного буфера передаёт Vector."
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Отброшено буфером за $time",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 70,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
           "custom": {
             "drawStyle": "line",
-            "lineInterpolation": "smooth",
             "lineWidth": 2,
             "fillOpacity": 12,
             "showPoints": "never"
@@ -1369,7 +1680,9 @@
                 "value": null
               }
             ]
-          }
+          },
+          "decimals": 0,
+          "min": 0
         },
         "overrides": []
       },
@@ -1378,7 +1691,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "calcs": [
-            "lastNotNull",
+            "last",
             "max"
           ]
         },
@@ -1394,10 +1707,12 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (job, instance, student, workspace, buffer_id) (\n  vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n)\nor\n0 * sum by (job, instance, student, workspace, buffer_id) (\n  vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n)",
-          "legendFormat": "{{buffer_id}} · {{instance}}"
+          "expr": "sum by (job, instance, student, workspace, buffer_id, stage) (\n  increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  or 0 * vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n)",
+          "legendFormat": "{{buffer_id}} · {{instance}}",
+          "interval": "5s"
         }
-      ]
+      ],
+      "description": "Прирост счётчика потерь каждого буфера за выбранное окно."
     },
     {
       "collapsed": false,
@@ -1405,7 +1720,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 53
+        "y": 78
       },
       "id": 16,
       "panels": [],
@@ -1446,7 +1761,7 @@
         "h": 6,
         "w": 6,
         "x": 0,
-        "y": 54
+        "y": 79
       },
       "id": 17,
       "targets": [
@@ -1480,7 +1795,7 @@
         "h": 6,
         "w": 6,
         "x": 6,
-        "y": 54
+        "y": 79
       },
       "id": 18,
       "targets": [
@@ -1533,7 +1848,7 @@
         "h": 6,
         "w": 6,
         "x": 12,
-        "y": 54
+        "y": 79
       },
       "id": 19,
       "targets": [
@@ -1567,7 +1882,7 @@
         "h": 6,
         "w": 6,
         "x": 18,
-        "y": 54
+        "y": 79
       },
       "id": 20,
       "targets": [
@@ -1623,7 +1938,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 60
+        "y": 85
       },
       "id": 21,
       "targets": [
@@ -1676,7 +1991,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 60
+        "y": 85
       },
       "id": 22,
       "targets": [
@@ -1710,7 +2025,7 @@
         "h": 6,
         "w": 6,
         "x": 0,
-        "y": 67
+        "y": 92
       },
       "id": 23,
       "targets": [
@@ -1763,7 +2078,7 @@
         "h": 6,
         "w": 6,
         "x": 6,
-        "y": 67
+        "y": 92
       },
       "id": 24,
       "targets": [
@@ -1797,7 +2112,7 @@
         "h": 6,
         "w": 6,
         "x": 12,
-        "y": 67
+        "y": 92
       },
       "id": 25,
       "targets": [
@@ -1831,7 +2146,7 @@
         "h": 6,
         "w": 6,
         "x": 18,
-        "y": 67
+        "y": 92
       },
       "id": 26,
       "targets": [
