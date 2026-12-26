@@ -463,7 +463,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "clamp_max(((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) == bool 0) + (((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))) > bool 0) * 10 or (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) * 0) + (((sum by (host, service, stream) (label_replace(label_replace(label_replace(vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}, \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))) > bool 0) * 100 or (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) * 0) + (((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))) > bool 0) * 100 or (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) * 0), 100) or (((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))) > bool 0) * 10)",
+          "expr": "clamp_max(((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) == bool 0) + (((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))) > bool 0) * 10 or (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) * 0) + (((sum by (host, service, stream) (label_replace(label_replace(label_replace(vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}, \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))) > bool 0) * 100 or (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) * 0) + (((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))) > bool 0) * 100 or (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))) * 0), 100) or (((sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))) > bool 0) * 10)",
           "format": "table",
           "instant": true,
           "refId": "Status"
@@ -474,7 +474,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))",
+          "expr": "sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_kind=\"source\",component_type=\"file\"}[30s]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_source\"))",
           "format": "table",
           "instant": true,
           "refId": "Read30s"
@@ -485,7 +485,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))",
+          "expr": "sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))",
           "format": "table",
           "instant": true,
           "refId": "RemapErr"
@@ -496,7 +496,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "100 * (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))) / clamp_min(sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\")), 1)",
+          "expr": "100 * (sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"))) / clamp_min(sum by (host, service, stream) (label_replace(label_replace(label_replace(increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_kind=\"transform\"}[$time]), \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"component_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"component_id\", \"(.+)_transform\")), 1)",
           "format": "table",
           "instant": true,
           "refId": "RemapPct"
@@ -507,7 +507,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum by (host, service, stream) (label_replace(label_replace(label_replace(\n  100 * (max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_size_events and present_over_time(vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  )\n  or 0 * max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  ))\n  / (max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  ) > 0),\n  \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))",
+          "expr": "sum by (host, service, stream) (label_replace(label_replace(label_replace(\n  100 * (max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_size_events and present_over_time(vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  )\n  or 0 * max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  ))\n  / (max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  ) > 0),\n  \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))",
           "format": "table",
           "instant": true,
           "refId": "BufPct"
@@ -518,7 +518,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum by (host, service, stream) (label_replace(label_replace(label_replace(\n  100 * sum by (job, instance, student, workspace, buffer_id, stage) (\n    increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n    or 0 * vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n  )\n  / clamp_min(sum by (job, instance, student, workspace, buffer_id, stage) (\n    increase(vector_buffer_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n    or 0 * vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n  ), 1),\n  \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))",
+          "expr": "sum by (host, service, stream) (label_replace(label_replace(label_replace(\n  100 * sum by (job, instance, student, workspace, buffer_id, stage) (\n    increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n    or 0 * vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n  )\n  / clamp_min(sum by (job, instance, student, workspace, buffer_id, stage) (\n    increase(vector_buffer_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n    or 0 * vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n  ), 1),\n  \"host\", \"$1\", \"instance\", \"(.+)\"), \"service\", \"$1\", \"buffer_id\", \"([^_]+)_.+\"), \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"))",
           "format": "table",
           "instant": true,
           "refId": "BufDropPct"
@@ -711,7 +711,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "max by (instance) (up{job=~\"vector|vector-students\",instance=~\"${host}\"})",
+          "expr": "max by (instance) (up{job=~\"vector|vector-students\",instance=~\"${host:regex}\"})",
           "format": "table",
           "instant": true,
           "refId": "Up"
@@ -722,7 +722,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "max by (instance) (vector_uptime_seconds{job=~\"vector|vector-students\",instance=~\"${host}\"} and on(job, instance) (up{job=~\"vector|vector-students\",instance=~\"${host}\"} == 1))",
+          "expr": "max by (instance) (vector_uptime_seconds{job=~\"vector|vector-students\",instance=~\"${host:regex}\"} and on(job, instance) (up{job=~\"vector|vector-students\",instance=~\"${host:regex}\"} == 1))",
           "format": "table",
           "instant": true,
           "refId": "Uptime"
@@ -733,7 +733,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "max by (instance) (resets(vector_uptime_seconds{job=~\"vector|vector-students\",instance=~\"${host}\"}[$time]))",
+          "expr": "max by (instance) (resets(vector_uptime_seconds{job=~\"vector|vector-students\",instance=~\"${host:regex}\"}[$time]))",
           "format": "table",
           "instant": true,
           "refId": "Restarts"
@@ -861,7 +861,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "((up{job=~\"vector|vector-students\",instance=~\"${host}\"} == 0) + 2) or on(job, instance) (vector_uptime_seconds{job=~\"vector|vector-students\",instance=~\"${host}\"} < bool 60)",
+          "expr": "((up{job=~\"vector|vector-students\",instance=~\"${host:regex}\"} == 0) + 2) or on(job, instance) (vector_uptime_seconds{job=~\"vector|vector-students\",instance=~\"${host:regex}\"} < bool 60)",
           "legendFormat": "{{instance}}",
           "range": true,
           "refId": "A"
@@ -938,7 +938,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n    or 0 * rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_(source|transform|sink)\"\n)",
+          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n    or 0 * rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_(source|transform|sink)\"\n)",
           "legendFormat": "{{stream}} · {{component_kind}} · {{instance}}",
           "interval": "5s"
         }
@@ -1001,7 +1001,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_(source|transform|sink)\"\n)",
+          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_(source|transform|sink)\"\n)",
           "legendFormat": "{{stream}} · {{component_kind}} · {{instance}}",
           "interval": "5s"
         }
@@ -1051,7 +1051,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "label_replace(\n  100 * sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n  )\n  / (sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n  ) > 0)\n  or 0 * sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_(source|transform|sink)\"\n)",
+          "expr": "label_replace(\n  100 * sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n  )\n  / (sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n  ) > 0)\n  or 0 * sum by (job, instance, student, workspace, component_id, component_kind) (\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_(source|transform|sink)\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_(source|transform|sink)\"\n)",
           "legendFormat": "{{stream}} · {{component_kind}} · {{instance}}",
           "interval": "5s"
         }
@@ -1115,7 +1115,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (job, instance, student, workspace, stream) (\n  label_replace(\n    rate(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_type=\"file\"}[$time])\n    or 0 * rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_type=\"file\"}[$time]),\n    \"stream\", \"$1\", \"component_id\", \"(.+)_source\"\n  )\n)\n-\nsum by (job, instance, student, workspace, stream) (\n  label_replace(\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time]),\n    \"stream\", \"$1\", \"component_id\", \"(.+)_sink\"\n  )\n)",
+          "expr": "sum by (job, instance, student, workspace, stream) (\n  label_replace(\n    rate(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_type=\"file\"}[$time])\n    or 0 * rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_source\",component_type=\"file\"}[$time]),\n    \"stream\", \"$1\", \"component_id\", \"(.+)_source\"\n  )\n)\n-\nsum by (job, instance, student, workspace, stream) (\n  label_replace(\n    rate(vector_component_sent_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time]),\n    \"stream\", \"$1\", \"component_id\", \"(.+)_sink\"\n  )\n)",
           "legendFormat": "{{stream}} · {{instance}}",
           "interval": "5s"
         }
@@ -1170,7 +1170,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)",
+          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)",
           "legendFormat": "{{stream}} · {{instance}}",
           "interval": "5s"
         }
@@ -1221,7 +1221,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "label_replace(\n  100 * sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  )\n  / clamp_min(sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ), 1),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)",
+          "expr": "label_replace(\n  100 * sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  )\n  / clamp_min(sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ), 1),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)",
           "legendFormat": "{{stream}} · {{instance}}",
           "interval": "5s"
         }
@@ -1276,7 +1276,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)",
+          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)",
           "legendFormat": "{{stream}} · {{instance}}",
           "interval": "5s"
         }
@@ -1327,7 +1327,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "label_replace(\n  100 * sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  )\n  / clamp_min(sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ), 1),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)",
+          "expr": "label_replace(\n  100 * sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  )\n  / clamp_min(sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ), 1),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)",
           "legendFormat": "{{stream}} · {{instance}}",
           "interval": "5s"
         }
@@ -1387,25 +1387,25 @@
           "refId": "Errors",
           "format": "table",
           "instant": true,
-          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)"
+          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)"
         },
         {
           "refId": "ErrorPct",
           "format": "table",
           "instant": true,
-          "expr": "label_replace(\n  100 * sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  )\n  / clamp_min(sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ), 1),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)"
+          "expr": "label_replace(\n  100 * sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_errors_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  )\n  / clamp_min(sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ), 1),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)"
         },
         {
           "refId": "Discarded",
           "format": "table",
           "instant": true,
-          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)"
+          "expr": "label_replace(\n  sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)"
         },
         {
           "refId": "DiscardPct",
           "format": "table",
           "instant": true,
-          "expr": "label_replace(\n  100 * sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  )\n  / clamp_min(sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ), 1),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)"
+          "expr": "label_replace(\n  100 * sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n    or 0 * increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  )\n  / clamp_min(sum by (job, instance, student, workspace, component_id) (\n    increase(vector_component_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",component_id=~\"${service:regex}_.+\",component_id=~\"${instance:regex}_transform\",component_type=\"remap\"}[$time])\n  ), 1),\n  \"stream\", \"$1\", \"component_id\", \"(.+)_transform\"\n)"
         }
       ],
       "transformations": [
@@ -1515,7 +1515,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "100 * (max by (job, instance, student, workspace, buffer_id, stage) (\n  vector_buffer_size_events and present_over_time(vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n)\nor 0 * max by (job, instance, student, workspace, buffer_id, stage) (\n  vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n))\n/ (max by (job, instance, student, workspace, buffer_id, stage) (\n  vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n) > 0)",
+          "expr": "100 * (max by (job, instance, student, workspace, buffer_id, stage) (\n  vector_buffer_size_events and present_over_time(vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n)\nor 0 * max by (job, instance, student, workspace, buffer_id, stage) (\n  vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n))\n/ (max by (job, instance, student, workspace, buffer_id, stage) (\n  vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n) > 0)",
           "legendFormat": "{{buffer_id}} · {{instance}}",
           "interval": "5s"
         }
@@ -1566,7 +1566,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * sum by (job, instance, student, workspace, buffer_id, stage) (\n  increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  or 0 * vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n)\n/ clamp_min(sum by (job, instance, student, workspace, buffer_id, stage) (\n  increase(vector_buffer_received_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  or 0 * vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n), 1)",
+          "expr": "100 * sum by (job, instance, student, workspace, buffer_id, stage) (\n  increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  or 0 * vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n)\n/ clamp_min(sum by (job, instance, student, workspace, buffer_id, stage) (\n  increase(vector_buffer_received_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  or 0 * vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n), 1)",
           "legendFormat": "{{buffer_id}} · {{instance}}",
           "interval": "5s"
         }
@@ -1608,13 +1608,13 @@
           "refId": "Used",
           "format": "table",
           "instant": true,
-          "expr": "label_replace(\n  (max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_size_events and present_over_time(vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  )\n  or 0 * max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  )),\n  \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"\n)"
+          "expr": "label_replace(\n  (max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_size_events and present_over_time(vector_buffer_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  )\n  or 0 * max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  )),\n  \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"\n)"
         },
         {
           "refId": "Limit",
           "format": "table",
           "instant": true,
-          "expr": "label_replace(\n  max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  ),\n  \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"\n)"
+          "expr": "label_replace(\n  max by (job, instance, student, workspace, buffer_id, stage) (\n    vector_buffer_max_size_events and present_over_time(vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  ),\n  \"stream\", \"$1\", \"buffer_id\", \"(.+)_sink\"\n)"
         }
       ],
       "transformations": [
@@ -1707,7 +1707,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (job, instance, student, workspace, buffer_id, stage) (\n  increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  or 0 * vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n)",
+          "expr": "sum by (job, instance, student, workspace, buffer_id, stage) (\n  increase(vector_buffer_discarded_events_total{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}[$time])\n  or 0 * vector_buffer_max_size_events{job=~\"vector|vector-students\",instance=~\"${host:regex}\",buffer_id=~\"${service:regex}_.+\",buffer_id=~\"${instance:regex}_sink\",component_type=\"blackhole\"}\n)",
           "legendFormat": "{{buffer_id}} · {{instance}}",
           "interval": "5s"
         }
@@ -1728,130 +1728,551 @@
       "type": "row"
     },
     {
+      "id": 17,
+      "type": "table",
+      "title": "ОЗУ хоста",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 70
-              },
-              {
-                "color": "red",
-                "value": 85
-              }
-            ]
-          },
-          "min": 0,
-          "max": 100
-        },
-        "overrides": []
-      },
       "gridPos": {
         "h": 6,
-        "w": 6,
+        "w": 8,
         "x": 0,
         "y": 79
       },
-      "id": 17,
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "editorMode": "code",
-          "expr": "100 * (1 - node_memory_MemAvailable_bytes{job=\"node_exporter\"} / node_memory_MemTotal_bytes{job=\"node_exporter\"})",
-          "legendFormat": "{{instance}}",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "title": "ОЗУ, %",
-      "type": "gauge"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes"
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
         },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 6,
-        "x": 6,
-        "y": 79
-      },
-      "id": 18,
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "editorMode": "code",
-          "expr": "node_memory_SwapTotal_bytes{job=\"node_exporter\"} - node_memory_SwapFree_bytes{job=\"node_exporter\"}",
-          "legendFormat": "{{instance}}",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "title": "Swap",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
+        "sortBy": [
+          {
+            "displayName": "% от макс.",
+            "desc": true
+          }
+        ]
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "text",
                 "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Максимум"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
               },
               {
-                "color": "yellow",
-                "value": 70
-              },
-              {
-                "color": "red",
-                "value": 85
+                "id": "decimals",
+                "value": 1
               }
             ]
           },
-          "min": 0,
-          "max": 100
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сейчас"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "% от макс."
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 70
+                    },
+                    {
+                      "color": "red",
+                      "value": 85
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance) (node_memory_MemTotal_bytes{job=\"node_exporter\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "Max"
         },
-        "overrides": []
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance) (node_memory_MemTotal_bytes{job=\"node_exporter\"} - node_memory_MemAvailable_bytes{job=\"node_exporter\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "Cur"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance) (100 * (1 - node_memory_MemAvailable_bytes{job=\"node_exporter\"} / clamp_min(node_memory_MemTotal_bytes{job=\"node_exporter\"}, 1)))",
+          "format": "table",
+          "instant": true,
+          "refId": "Pct"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "instance": 0,
+              "Value #Max": 1,
+              "Value #Cur": 2,
+              "Value #Pct": 3
+            },
+            "renameByName": {
+              "instance": "Нода",
+              "Value #Max": "Максимум",
+              "Value #Cur": "Сейчас",
+              "Value #Pct": "% от макс."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "table",
+      "title": "Подкачка (swap)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
       },
       "gridPos": {
         "h": 6,
-        "w": 6,
-        "x": 12,
+        "w": 8,
+        "x": 8,
         "y": 79
       },
-      "id": 19,
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "% от макс.",
+            "desc": true
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Максимум"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сейчас"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "% от макс."
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 70
+                    },
+                    {
+                      "color": "red",
+                      "value": 85
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
       "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance) (node_memory_SwapTotal_bytes{job=\"node_exporter\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "Max"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance) (node_memory_SwapTotal_bytes{job=\"node_exporter\"} - node_memory_SwapFree_bytes{job=\"node_exporter\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "Cur"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance) (100 * (node_memory_SwapTotal_bytes{job=\"node_exporter\"} - node_memory_SwapFree_bytes{job=\"node_exporter\"}) / clamp_min(node_memory_SwapTotal_bytes{job=\"node_exporter\"}, 1))",
+          "format": "table",
+          "instant": true,
+          "refId": "Pct"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "instance": 0,
+              "Value #Max": 1,
+              "Value #Cur": 2,
+              "Value #Pct": 3
+            },
+            "renameByName": {
+              "instance": "Нода",
+              "Value #Max": "Максимум",
+              "Value #Cur": "Сейчас",
+              "Value #Pct": "% от макс."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "table",
+      "title": "Процессор хоста, ядер",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 16,
+        "y": 79
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "% от макс.",
+            "desc": true
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Максимум"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сейчас"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "% от макс."
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 70
+                    },
+                    {
+                      "color": "red",
+                      "value": 85
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "count by (instance) (node_cpu_seconds_total{job=\"node_exporter\",mode=\"idle\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "Max"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (instance) (1 - rate(node_cpu_seconds_total{job=\"node_exporter\",mode=\"idle\"}[5m]))",
+          "format": "table",
+          "instant": true,
+          "refId": "Cur"
+        },
         {
           "datasource": {
             "type": "prometheus",
@@ -1859,32 +2280,171 @@
           },
           "editorMode": "code",
           "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{job=\"node_exporter\",mode=\"idle\"}[5m])))",
-          "legendFormat": "{{instance}}",
-          "range": true,
-          "refId": "A"
+          "format": "table",
+          "instant": true,
+          "refId": "Pct"
         }
       ],
-      "title": "CPU, %",
-      "type": "gauge"
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "instance": 0,
+              "Value #Max": 1,
+              "Value #Cur": 2,
+              "Value #Pct": 3
+            },
+            "renameByName": {
+              "instance": "Нода",
+              "Value #Max": "Максимум",
+              "Value #Cur": "Сейчас",
+              "Value #Pct": "% от макс."
+            }
+          }
+        }
+      ]
     },
     {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 6,
-        "x": 18,
-        "y": 79
-      },
       "id": 20,
+      "type": "table",
+      "title": "Средняя нагрузка (load average) от числа ядер",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 85
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "% от макс.",
+            "desc": true
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Максимум"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сейчас"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "% от макс."
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 70
+                    },
+                    {
+                      "color": "red",
+                      "value": 85
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
       "targets": [
         {
           "datasource": {
@@ -1892,10 +2452,10 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "node_load1{job=\"node_exporter\"}",
-          "legendFormat": "1m ({{instance}})",
-          "range": true,
-          "refId": "A"
+          "expr": "count by (instance) (node_cpu_seconds_total{job=\"node_exporter\",mode=\"idle\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "Max"
         },
         {
           "datasource": {
@@ -1903,10 +2463,10 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "node_load5{job=\"node_exporter\"}",
-          "legendFormat": "5m ({{instance}})",
-          "range": true,
-          "refId": "B"
+          "expr": "max by (instance) (node_load1{job=\"node_exporter\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "Cur"
         },
         {
           "datasource": {
@@ -1914,173 +2474,172 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "node_load15{job=\"node_exporter\"}",
-          "legendFormat": "15m ({{instance}})",
-          "range": true,
-          "refId": "C"
+          "expr": "100 * max by (instance) (node_load1{job=\"node_exporter\"}) / clamp_min(count by (instance) (node_cpu_seconds_total{job=\"node_exporter\",mode=\"idle\"}), 1)",
+          "format": "table",
+          "instant": true,
+          "refId": "Pct"
         }
       ],
-      "title": "Load average",
-      "type": "timeseries"
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "instance": 0,
+              "Value #Max": 1,
+              "Value #Cur": 2,
+              "Value #Pct": 3
+            },
+            "renameByName": {
+              "instance": "Нода",
+              "Value #Max": "Максимум",
+              "Value #Cur": "Сейчас",
+              "Value #Pct": "% от макс."
+            }
+          }
+        }
+      ]
     },
     {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 7,
-        "w": 12,
-        "x": 0,
-        "y": 85
-      },
       "id": 21,
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "editorMode": "code",
-          "expr": "node_filesystem_size_bytes{job=\"node_exporter\",fstype!~\"tmpfs|squashfs\"} - node_filesystem_avail_bytes{job=\"node_exporter\",fstype!~\"tmpfs|squashfs\"}",
-          "legendFormat": "{{instance}} · {{mountpoint}}",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "title": "Диск занято",
-      "type": "timeseries"
-    },
-    {
+      "type": "table",
+      "title": "Загрузка дисков, мс/с",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 70
-              },
-              {
-                "color": "red",
-                "value": 85
-              }
-            ]
-          },
-          "min": 0,
-          "max": 100
-        },
-        "overrides": []
-      },
       "gridPos": {
-        "h": 7,
-        "w": 12,
-        "x": 12,
+        "h": 6,
+        "w": 8,
+        "x": 8,
         "y": 85
       },
-      "id": 22,
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "editorMode": "code",
-          "expr": "100 * (1 - node_filesystem_avail_bytes{job=\"node_exporter\",fstype!~\"tmpfs|squashfs\"} / node_filesystem_size_bytes{job=\"node_exporter\",fstype!~\"tmpfs|squashfs\"})",
-          "legendFormat": "{{instance}} · {{mountpoint}}",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "title": "Диски, %",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes"
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
         },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 6,
-        "x": 0,
-        "y": 92
-      },
-      "id": 23,
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "editorMode": "code",
-          "expr": "node_filesystem_size_bytes{job=\"node_exporter\",mountpoint=~\"/var/log|/\"} - node_filesystem_avail_bytes{job=\"node_exporter\",mountpoint=~\"/var/log|/\"}",
-          "legendFormat": "{{mountpoint}}",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "title": "/var/log занято",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
+        "sortBy": [
+          {
+            "displayName": "% от макс.",
+            "desc": true
+          }
+        ]
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "text",
                 "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Максимум"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
               },
               {
-                "color": "yellow",
-                "value": 70
-              },
-              {
-                "color": "red",
-                "value": 85
+                "id": "decimals",
+                "value": 0
               }
             ]
           },
-          "min": 0,
-          "max": 100
-        },
-        "overrides": []
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сейчас"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "% от макс."
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 70
+                    },
+                    {
+                      "color": "red",
+                      "value": 85
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
       },
-      "gridPos": {
-        "h": 6,
-        "w": 6,
-        "x": 6,
-        "y": 92
-      },
-      "id": 24,
       "targets": [
         {
           "datasource": {
@@ -2088,33 +2647,196 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - node_filesystem_avail_bytes{job=\"node_exporter\",mountpoint=~\"/var/log|/\"} / node_filesystem_size_bytes{job=\"node_exporter\",mountpoint=~\"/var/log|/\"})",
-          "legendFormat": "{{mountpoint}}",
-          "range": true,
-          "refId": "A"
+          "expr": "0 * max by (instance, device) (rate(node_disk_io_time_seconds_total{job=\"node_exporter\",device!~\"loop.*|ram.*|sr.*\"}[5m])) + 1000",
+          "format": "table",
+          "instant": true,
+          "refId": "Max"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "1000 * max by (instance, device) (rate(node_disk_io_time_seconds_total{job=\"node_exporter\",device!~\"loop.*|ram.*|sr.*\"}[5m]))",
+          "format": "table",
+          "instant": true,
+          "refId": "Cur"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * max by (instance, device) (rate(node_disk_io_time_seconds_total{job=\"node_exporter\",device!~\"loop.*|ram.*|sr.*\"}[5m]))",
+          "format": "table",
+          "instant": true,
+          "refId": "Pct"
         }
       ],
-      "title": "/var/log, %",
-      "type": "gauge"
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "instance": 0,
+              "device": 1,
+              "Value #Max": 2,
+              "Value #Cur": 3,
+              "Value #Pct": 4
+            },
+            "renameByName": {
+              "instance": "Нода",
+              "device": "Диск",
+              "Value #Max": "Максимум",
+              "Value #Cur": "Сейчас",
+              "Value #Pct": "% от макс."
+            }
+          }
+        }
+      ]
     },
     {
+      "id": 22,
+      "type": "table",
+      "title": "Заполненность ФС и /var/log",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "Bps"
-        },
-        "overrides": []
-      },
       "gridPos": {
         "h": 6,
-        "w": 6,
-        "x": 12,
-        "y": 92
+        "w": 8,
+        "x": 16,
+        "y": 85
       },
-      "id": 25,
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "% от макс.",
+            "desc": true
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Максимум"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сейчас"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "% от макс."
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 70
+                    },
+                    {
+                      "color": "red",
+                      "value": 85
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
       "targets": [
         {
           "datasource": {
@@ -2122,33 +2844,236 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "-deriv(node_filesystem_avail_bytes{job=\"node_exporter\",mountpoint=~\"/var/log|/\"}[30m])",
-          "legendFormat": "{{mountpoint}}",
-          "range": true,
-          "refId": "A"
+          "expr": "max by (instance, mountpoint) (node_filesystem_size_bytes{job=\"node_exporter\",fstype!~\"tmpfs|squashfs|overlay\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "Max"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance, mountpoint) (node_filesystem_size_bytes{job=\"node_exporter\",fstype!~\"tmpfs|squashfs|overlay\"} - node_filesystem_avail_bytes{job=\"node_exporter\",fstype!~\"tmpfs|squashfs|overlay\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "Cur"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance, mountpoint) (100 * (1 - node_filesystem_avail_bytes{job=\"node_exporter\",fstype!~\"tmpfs|squashfs|overlay\"} / clamp_min(node_filesystem_size_bytes{job=\"node_exporter\",fstype!~\"tmpfs|squashfs|overlay\"}, 1)))",
+          "format": "table",
+          "instant": true,
+          "refId": "Pct"
         }
       ],
-      "title": "Рост /var/log",
-      "type": "stat"
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "instance": 0,
+              "mountpoint": 1,
+              "Value #Max": 2,
+              "Value #Cur": 3,
+              "Value #Pct": 4
+            },
+            "renameByName": {
+              "instance": "Нода",
+              "mountpoint": "ФС",
+              "Value #Max": "Максимум",
+              "Value #Cur": "Сейчас",
+              "Value #Pct": "% от макс."
+            }
+          }
+        }
+      ]
     },
     {
+      "id": 23,
+      "type": "table",
+      "title": "Диск /var/log — рост и прогноз",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "h"
-        },
-        "overrides": []
-      },
       "gridPos": {
         "h": 6,
-        "w": 6,
-        "x": 18,
-        "y": 92
+        "w": 24,
+        "x": 0,
+        "y": 91
       },
-      "id": 26,
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "Занято, %",
+            "desc": true
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Всего"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Занято"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Занято, %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 70
+                    },
+                    {
+                      "color": "red",
+                      "value": 85
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Рост за сутки"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "noValue",
+                "value": "0 B"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "До 90%, ч"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "h"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "noValue",
+                "value": "не растёт"
+              }
+            ]
+          }
+        ]
+      },
       "targets": [
         {
           "datasource": {
@@ -2156,14 +3081,88 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "(node_filesystem_avail_bytes{job=\"node_exporter\",mountpoint=~\"/var/log|/\"} - 0.1 * node_filesystem_size_bytes{job=\"node_exporter\",mountpoint=~\"/var/log|/\"}) / (-deriv(node_filesystem_avail_bytes{job=\"node_exporter\",mountpoint=~\"/var/log|/\"}[30m])) / 3600",
-          "legendFormat": "{{mountpoint}}",
-          "range": true,
-          "refId": "A"
+          "expr": "max by (instance, mountpoint) (node_filesystem_size_bytes{job=\"node_exporter\",mountpoint=~\"/var/log|/\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "Total"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance, mountpoint) (node_filesystem_size_bytes{job=\"node_exporter\",mountpoint=~\"/var/log|/\"} - node_filesystem_avail_bytes{job=\"node_exporter\",mountpoint=~\"/var/log|/\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "Used"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance, mountpoint) (100 * (1 - node_filesystem_avail_bytes{job=\"node_exporter\",mountpoint=~\"/var/log|/\"} / clamp_min(node_filesystem_size_bytes{job=\"node_exporter\",mountpoint=~\"/var/log|/\"}, 1)))",
+          "format": "table",
+          "instant": true,
+          "refId": "Pct"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance, mountpoint) (clamp_min(-deriv(node_filesystem_avail_bytes{job=\"node_exporter\",mountpoint=~\"/var/log|/\"}[30m]) * 86400, 0))",
+          "format": "table",
+          "instant": true,
+          "refId": "GrowthDay"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance, mountpoint) ((node_filesystem_avail_bytes{job=\"node_exporter\",mountpoint=~\"/var/log|/\"} - 0.1 * node_filesystem_size_bytes{job=\"node_exporter\",mountpoint=~\"/var/log|/\"}) / (-deriv(node_filesystem_avail_bytes{job=\"node_exporter\",mountpoint=~\"/var/log|/\"}[30m]) > 0) / 3600)",
+          "format": "table",
+          "instant": true,
+          "refId": "HoursTo90"
         }
       ],
-      "title": "Прогноз до 90%, ч",
-      "type": "stat"
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "instance": 0,
+              "mountpoint": 1,
+              "Value #Total": 2,
+              "Value #Used": 3,
+              "Value #Pct": 4,
+              "Value #GrowthDay": 5,
+              "Value #HoursTo90": 6
+            },
+            "renameByName": {
+              "instance": "Нода",
+              "mountpoint": "ФС",
+              "Value #Total": "Всего",
+              "Value #Used": "Занято",
+              "Value #Pct": "Занято, %",
+              "Value #GrowthDay": "Рост за сутки",
+              "Value #HoursTo90": "До 90%, ч"
+            }
+          }
+        }
+      ]
     }
   ]
 }
