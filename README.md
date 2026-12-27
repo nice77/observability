@@ -4,8 +4,8 @@
 
 ## Как устроен стенд
 
-- `client-B` (`10.0.0.6`): Python-скрипт пишет JSON и текстовые логи шести инстансов в `/var/log/app/`, Vector `0.57.0` читает их с настроенными правами и ACL, сбрасывает в `blackhole` и отдаёт свои внутренние метрики на `:9598/metrics`. Второй независимый экземпляр `vector-c` (client-c) на той же ВМ читает `/var/log/app-c/` и отдаёт метрики на `:9599/metrics`.
-- `server-A` (`10.0.0.5`): Docker Compose с Prometheus (`:9090`), который забирает метрики с `client-b:9598` и `client-c:9599`, и Grafana (`:3000`) с подключённым Prometheus и общим дашбордом.
+- `client-B` (`10.0.0.6`): Python-скрипт пишет JSON и текстовые логи шести инстансов в `/var/log/app/`, Vector `0.57.0` читает их с настроенными правами и ACL, сбрасывает в `blackhole` и отдаёт свои внутренние метрики на `:9598/metrics`. Второй независимый экземпляр `vector-c` (`client-c`) на той же ВМ читает `/var/log/app-c/` и отдаёт метрики на `:9599/metrics`. Также на хосте запущен `node_exporter` (`:9100/metrics`) для мониторинга ОС и заполняемости `/var/log`.
+- `server-A` (`10.0.0.5`): Docker Compose с Prometheus (`:9090`), который забирает метрики с `client-b:9598`, `client-c:9599` и `client-b:9100` (плюс правила алертинга `alerts.yml`), и Grafana (`:3000`) с автоподключённым Prometheus и общим дашбордом `Vector Monitoring (Unified)`.
 
 Для исключения необходимости разворачивать виртуальные машины на своем ПК предусмотрен облачный стенд. С руководством по работе с ним можно озакомится по ссылке:
 [Руководство по работе со стендом Coder](docs/coder-stand.md)
@@ -26,8 +26,8 @@
 
 - `client-b/generator/` — Python-скрипт генератора логов и режимов работы
 - `client-b/vector/` — конфиги Vector `0.57.0` и настройка прав/ACL
-- `server-a/prometheus/` — конфиг `prometheus.yml`
-- `server-a/grafana/dashboards/` — экспортированный JSON дашборда
+- `server-a/prometheus/` — конфиг `prometheus.yml` и правила алертинга `alerts.yml`
+- `server-a/grafana/dashboards/` — актуальный JSON дашборда (`vector-monitoring.json`)
 - `server-a/grafana/provisioning/datasources/` — автоподключение Prometheus в Grafana
 
 ## Запуск server-A (Prometheus + Grafana)
@@ -40,12 +40,32 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Если у `client-B` отличается IP от `10.0.0.6`, укажи его в `server-a/.env` в переменной `CLIENT_B_IP` и перезапусти `docker compose up -d`.
+Если у `client-B` отличается IP от `10.0.0.6`, укажи его в `server-a/.env` в переменных `CLIENT_B_IP` и `CLIENT_C_IP` и перезапусти `docker compose up -d`.
 
 После запуска доступны:
-- Prometheus: `http://<IP_server-A>:9090` (таргеты — `/targets`)
+- Prometheus: `http://<IP_server-A>:9090` (таргеты — `/targets`, алерты — `/alerts`)
 - Grafana: `http://<IP_server-A>:3000` (логин/пароль из `.env`, по умолчанию `admin`/`admin`)
-- Источник данных Prometheus подключается в Grafana автоматически (`server-a/grafana/provisioning/datasources/prometheus.yml`), вручную добавлять его не нужно — можно сразу открывать `Explore`.
+- Источник данных Prometheus и дашборд `Vector Monitoring (Unified)` подключаются в Grafana автоматически.
+
+## Скриншоты дашборда
+
+### Обзор: состояние потоков, статус Vector и история рестартов
+
+![Обзор дашборда](docs/screenshots/01-overview.png)
+
+### Чтение, обработка и выход: потоки, доля вышедших с этапа и ошибки remap
+
+![Потоки событий и ошибки remap](docs/screenshots/02-event-flow-and-errors.jpg)
+
+![Отброшенные события и таблица ошибок remap](docs/screenshots/03-remap-discarded-table.png)
+
+### Буферизация и потери
+
+![Буферизация и потери](docs/screenshots/04-buffers-and-losses.png)
+
+### Ноды · ОС и диск `/var/log` (`node_exporter`)
+
+![Метрики ОС и диска node_exporter](docs/screenshots/05-node-exporter-tables.png)
 
 ## Как работать с репо
 
